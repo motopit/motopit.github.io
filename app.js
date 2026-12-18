@@ -290,7 +290,7 @@
     document.documentElement.dataset.theme = dark ? 'gelap' : 'terang';
     document.documentElement.dataset.teks = (state && state.settings.ukuranTeks) || 'normal';
     const meta = $('meta[name="theme-color"]');
-    if (meta) meta.content = dark ? '#0D1424' : '#14213D';
+    if (meta) meta.content = dark ? '#1D2029' : '#E6DAC4';
   }
 
   // =====================================================================

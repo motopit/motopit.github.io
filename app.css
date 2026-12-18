@@ -1,26 +1,37 @@
-/* MotoPit — "panel instrumen": navy seperti dasbor malam, oranye dari logo MotoPit.
+/* MotoPit — "panel instrumen" dengan tiga warna Pantone (padanan sRGB):
+     Navy Blazer 19-3923 TCX  #282D3C  teks utama, panel instrumen
+     Burgundy    19-1617 TCX  #64313E  aksen dan tombol utama
+     Seedpearl   12-0703 TCX  #E6DAC4  latar terang, teks di atas panel gelap
+   Warna turunan (lebih terang/gelap) dipakai bila warna aslinya kurang kontras.
    Huruf angka memakai Bahnschrift (DIN, khas papan instrumen) bila tersedia. */
 
 :root {
-  --bg: #F3F5F8;
-  --surface: #FFFFFF;
-  --surface-2: #E9EDF3;
-  --ink: #14213D;
-  --muted: #56607A;
-  --line: #D5DBE5;
-  --oil: #F56A10;
-  --oil-ink: #14213D;
-  --dash: #14213D;          /* panel instrumen tetap gelap di kedua tema */
-  --dash-ink: #F5F7FB;
-  --dash-dim: #8E9BB8;
+  --navy: #282D3C;
+  --burgundy: #64313E;
+  --pearl: #E6DAC4;
+
+  --bg: var(--pearl);
+  --surface: #FBF7F0;
+  --surface-2: #EFE6D6;
+  --ink: var(--navy);
+  --muted: #5B5966;
+  --line: #D2C4AA;
+  --oil: var(--burgundy);   /* aksen: garis aktif, titik, ikon */
+  --btn: var(--burgundy);   /* tombol utama */
+  --btn-ink: #FBF7F0;
+  --toast-act: var(--pearl);
+  --dash: var(--navy);      /* panel instrumen tetap gelap di kedua tema */
+  --dash-ink: #F6F0E5;
+  --dash-dim: #B9B3A6;
+  --dash-accent: var(--pearl);
   --ok: #1D7350;
   --ok-bg: #E2F3EA;
   --soon: #8A5300;
   --soon-bg: #FFF1D1;
   --late: #B3261E;
   --late-bg: #FCE4E1;
-  --info: #3D4F78;
-  --info-bg: #E5EAF5;
+  --info: #3B4258;
+  --info-bg: #F3EEE6;
   --focus: #2563EB;
 
   --font-body: "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", sans-serif;
@@ -36,24 +47,27 @@
 }
 
 :root[data-theme="gelap"] {
-  --bg: #0D1424;
-  --surface: #162036;
-  --surface-2: #1E2A44;
-  --ink: #E8ECF5;
-  --muted: #A3AEC6;
-  --line: #2B3756;
-  --oil: #FF7A26;
-  --dash: #1A2747;
-  --dash-ink: #F5F7FB;
-  --dash-dim: #8592AE;
+  --bg: #1D2029;
+  --surface: var(--navy);
+  --surface-2: #323849;
+  --ink: var(--pearl);
+  --muted: #B3AA9A;
+  --line: #414860;
+  --oil: #D08A9A;           /* burgundy dicerahkan agar terlihat di latar gelap */
+  --btn: #7A3B4B;
+  --btn-ink: #F6F0E5;
+  --toast-act: var(--burgundy);
+  --dash: var(--navy);
+  --dash-ink: #F6F0E5;
+  --dash-dim: #B9B3A6;
   --ok: #6FD0A4;
   --ok-bg: #133528;
   --soon: #FFC864;
   --soon-bg: #3A2C0E;
   --late: #FF8A80;
   --late-bg: #3E1714;
-  --info: #B3C3EA;
-  --info-bg: #1F2B47;
+  --info: #C9C3D6;
+  --info-bg: #2B3142;
   --focus: #7AA7FF;
   color-scheme: dark;
 }
@@ -163,7 +177,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .btn svg { width: 22px; height: 22px; flex: none; }
 .btn:hover { border-color: var(--muted); }
-.btn.primary { background: var(--oil); border-color: var(--oil); color: var(--oil-ink); }
+.btn.primary { background: var(--btn); border-color: var(--btn); color: var(--btn-ink); }
 .btn.primary:hover { filter: brightness(0.96); }
 .btn.dark { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .btn.danger { color: var(--late); border-color: var(--late); border-color: color-mix(in srgb, var(--late) 45%, var(--line)); }
@@ -190,6 +204,7 @@ label.btn:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
   content: ""; position: absolute; left: -10%; right: -10%; bottom: -60%; height: 120%;
   border-radius: 50%; border-top: 2px dashed rgba(255,255,255,0.06); pointer-events: none;
 }
+:root[data-theme="gelap"] .dash { box-shadow: inset 0 0 0 1px rgba(230, 218, 196, 0.14); }
 .dash-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .dash-name { font-family: var(--font-num); font-size: 1.25rem; font-weight: 600; }
 .dash-sub { color: var(--dash-dim); font-size: 0.92rem; }
@@ -199,16 +214,16 @@ label.btn:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
   font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: 600;
   font-size: clamp(2rem, 9vw, 2.9rem); line-height: 1; width: 1.05em; text-align: center;
   padding: 0.16em 0; border-radius: 8px;
-  background: linear-gradient(#1F2D4D, #0B1328 48%, #0B1328 52%, #1F2D4D);
+  background: linear-gradient(#3A4054, #1A1D27 48%, #1A1D27 52%, #3A4054);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
 }
-.odo .d.lead { color: #4A5878; }
-.odo .unit { align-self: flex-end; font-family: var(--font-num); color: var(--oil); font-size: 1.1rem; margin-left: 6px; padding-bottom: 4px; }
+.odo .d.lead { color: #6B6E7C; }
+.odo .unit { align-self: flex-end; font-family: var(--font-num); color: var(--dash-accent); font-size: 1.1rem; margin-left: 6px; padding-bottom: 4px; }
 .dash .btn-row { margin-top: 16px; }
 .dash .btn { border-color: rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: var(--dash-ink); }
-.dash .btn.primary { background: var(--oil); border-color: var(--oil); color: #14213D; }
+.dash .btn.primary { background: var(--burgundy); border-color: rgba(230, 218, 196, 0.5); color: #F6F0E5; }
 .dash .chip-demo { background: rgba(255,255,255,0.12); color: var(--dash-ink); }
-.dash-note { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(232,163,23,0.14); color: #FFE2A6; font-size: 0.93rem; display: flex; gap: 8px; align-items: flex-start; }
+.dash-note { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(230,218,196,0.12); color: #F6F0E5; font-size: 0.93rem; display: flex; gap: 8px; align-items: flex-start; }
 .dash-note svg { width: 20px; height: 20px; flex: none; margin-top: 1px; }
 
 /* Logo MotoPit */
@@ -273,7 +288,7 @@ button.row:hover, a.row:hover { background: var(--surface-2); }
 .row .chev { width: 20px; height: 20px; color: var(--muted); flex: none; }
 .bar { height: 6px; border-radius: 6px; background: var(--surface-2); margin-top: 8px; overflow: hidden; }
 .bar > i { display: block; height: 100%; border-radius: 6px; background: var(--ok); }
-.bar.st-segera > i { background: var(--oil); }
+.bar.st-segera > i { background: var(--soon); }
 .bar.st-lewat > i { background: var(--late); }
 .bar.st-mati > i, .bar.st-tunda > i, .bar.st-perlu > i { background: var(--muted); }
 .bar.st-segera, .bar.st-lewat, .bar.st-aman, .bar.st-mati, .bar.st-tunda, .bar.st-perlu { padding: 0; }
@@ -431,8 +446,7 @@ details.disclosure summary { min-height: 48px; display: flex; align-items: cente
 }
 .toast svg { width: 20px; height: 20px; flex: none; }
 .toast .msg { flex: 1; font-weight: 600; }
-.toast button { border: 0; background: transparent; color: var(--oil); font-weight: 700; padding: 8px 12px; border-radius: 8px; cursor: pointer; min-height: 40px; }
-:root[data-theme="gelap"] .toast button { color: #8A5300; }
+.toast button { border: 0; background: transparent; color: var(--toast-act); font-weight: 700; padding: 8px 12px; border-radius: 8px; cursor: pointer; min-height: 40px; }
 
 /* ---------- Onboarding ---------- */
 .onb { min-height: calc(100vh - 160px); display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 12px 0; }
@@ -442,7 +456,6 @@ details.disclosure summary { min-height: 48px; display: flex; align-items: cente
 .onb ul.points { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
 .onb ul.points li { display: flex; gap: 12px; align-items: flex-start; }
 .onb ul.points svg { width: 24px; height: 24px; flex: none; color: var(--oil); margin-top: 1px; }
-:root:not([data-theme="gelap"]) .onb ul.points svg { color: #A86F00; }
 
 /* ---------- Cetak (PDF) ---------- */
 @media print {

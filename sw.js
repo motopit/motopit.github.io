@@ -1,6 +1,6 @@
 /* MotoPit service worker: menyimpan file aplikasi agar bisa dibuka tanpa internet.
    Data pengguna tidak lewat sini; data ada di localStorage perangkat. */
-const CACHE = 'motopit-v3';
+const CACHE = 'motopit-v4';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './app.css',
   './data.js', './logic.js', './app.js',
