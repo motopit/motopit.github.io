@@ -1,0 +1,17 @@
+{
+  "name": "MotoPit — Catatan Perawatan Motor",
+  "short_name": "MotoPit",
+  "description": "Catat servis motor, pantau odometer, dan lihat jadwal perawatan berikutnya.",
+  "lang": "id",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#060F1C",
+  "theme_color": "#060F1C",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

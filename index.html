@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MotoPit — Catatan Perawatan Motor</title>
+  <meta name="claude:search" content="MotoPit adalah aplikasi pencatat perawatan motor berbahasa Indonesia. Pengguna menambah motor, memperbarui odometer, mengatur jadwal servis berdasarkan kilometer atau waktu, mencatat servis dan biaya, lalu melihat riwayat. Logonya roda motor putih di atas pin oranye dengan bendera finis; tampilannya seperti panel instrumen motor berwarna navy dengan aksen oranye, dengan navigasi bawah di ponsel. Mirip buku servis digital atau pengingat ganti oli.">
+  <meta name="description" content="Catat servis motor, pantau odometer, dan lihat jadwal perawatan berikutnya. Data tersimpan di perangkat Anda.">
+  <meta name="theme-color" content="#060F1C">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MotoPit">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <a class="skip" href="#view">Lewati ke konten</a>
+  <div class="shell">
+    <nav class="nav" id="nav" aria-label="Navigasi utama"></nav>
+    <div class="col">
+      <header class="topbar" id="topbar"></header>
+      <main id="view" class="view" tabindex="-1">
+        <div class="state-block" role="status">
+          <div class="spinner" aria-hidden="true"></div>
+          <p>Memuat data…</p>
+        </div>
+      </main>
+    </div>
+  </div>
+  <div id="sheet-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <noscript><p style="padding:24px">MotoPit membutuhkan JavaScript. Aktifkan JavaScript di browser Anda, lalu muat ulang halaman.</p></noscript>
+  <script src="data.js"></script>
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
