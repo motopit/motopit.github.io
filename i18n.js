@@ -347,7 +347,7 @@
     "Tambahkan data contoh": "Add sample data",
     "Hapus semua data": "Delete all data",
     "Tentang": "About",
-    "MotoPit 1.2. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.": "MotoPit 1.2. A record-keeping app; it does not replace the owner's manual, manufacturer recommendations or a mechanic's inspection. MotoPit is not connected to your motorcycle and does not read the odometer automatically.",
+    "MotoPit 1.3. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.": "MotoPit 1.3. A record-keeping app; it does not replace the owner's manual, manufacturer recommendations or a mechanic's inspection. MotoPit is not connected to your motorcycle and does not read the odometer automatically.",
     "Panduan perawatan dan istilah": "Maintenance guide and terms",
 
     // ---------- Dialog & pesan ----------
@@ -509,6 +509,62 @@
     "Perangkat ini tidak bisa menampilkan notifikasi dari halaman ini. Coba pasang MotoPit sebagai aplikasi.": "This device cannot show notifications from this page. Try installing MotoPit as an app.",
 
     // ---------- DATA (tidak dibungkus otomatis) ----------
+    "Sinkronisasi antarperangkat": "Sync between devices",
+    "Masuk dengan email yang sama di tiap perangkat, lalu motor, jadwal, dan riwayat servis ikut tersinkron otomatis.": "Sign in with the same email on each device, and your motorcycles, schedules and service history sync automatically.",
+    "Aktifkan sinkronisasi": "Turn on sync",
+    "Yang perlu Anda ketahui": "What you should know",
+    "Data motor, jadwal, odometer, dan servis (termasuk foto dan nomor polisi bila diisi) akan disimpan di Supabase, layanan database online yang dikelola pembuat MotoPit.": "Motorcycle details, schedules, odometer readings and services (including photos and plate number if filled in) will be stored in Supabase, an online database service managed by the maker of MotoPit.",
+    "Email Anda dicatat untuk login. Pengguna lain tidak bisa membuka data Anda.": "Your email is recorded for sign-in. Other users cannot open your data.",
+    "Pengelola MotoPit secara teknis dapat mengakses data di server.": "The MotoPit administrator can technically access data on the server.",
+    "Data di perangkat ini digabung dengan data di akun Anda. Anda bisa keluar atau menghapus data cloud kapan saja.": "Data on this device is merged with the data in your account. You can sign out or delete the cloud data at any time.",
+    "Masuk": "Sign in",
+    "Buat akun baru": "Create account",
+    "Kata sandi": "Password",
+    "Minimal 8 karakter. Simpan baik-baik: MotoPit belum bisa mengirim email untuk mengganti kata sandi yang lupa.": "At least 8 characters. Keep it safe: MotoPit cannot yet email you to reset a forgotten password.",
+    "Masukkan alamat email yang benar.": "Enter a valid email address.",
+    "Kata sandi minimal 8 karakter.": "The password must be at least 8 characters.",
+    "Email atau kata sandi salah. Belum punya akun? Pilih \"Buat akun baru\".": "Wrong email or password. No account yet? Choose \"Create account\".",
+    "Email ini sudah punya akun. Pilih \"Masuk\".": "This email already has an account. Choose \"Sign in\".",
+    "Kata sandi terlalu mudah ditebak. Pakai yang lebih panjang atau campur huruf dan angka.": "That password is too easy to guess. Use a longer one or mix letters and numbers.",
+    "Akun ini belum dikonfirmasi lewat email. Hubungi pengelola MotoPit.": "This account has not been confirmed by email. Contact the MotoPit administrator.",
+    "Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.": "Too many attempts. Wait a few minutes and try again.",
+    "Login gagal. Periksa internet, lalu coba lagi.": "Sign-in failed. Check your internet and try again.",
+    "Gabungkan ke akun ini?": "Merge into this account?",
+    "Data di perangkat ini sebelumnya ditautkan ke akun lain. Jika dilanjutkan, data tersebut juga disalin ke ": "The data on this device was linked to another account before. If you continue, it will also be copied to ",
+    "Gabungkan": "Merge",
+    "Sinkronisasi aktif.": "Sync is on.",
+    "Akun: ": "Account: ",
+    "Menyambungkan…": "Connecting…",
+    "Mengirim perubahan…": "Sending changes…",
+    "Semua perubahan tersinkron": "All changes are synced",
+    "Offline. Perubahan disimpan di perangkat ini dan dikirim saat internet kembali.": "Offline. Changes are kept on this device and sent when you are back online.",
+    "Sesi login berakhir. Masuk lagi untuk melanjutkan sinkronisasi.": "Your session has ended. Sign in again to continue syncing.",
+    "Sinkronisasi tertunda. Data tetap aman di perangkat ini dan akan dicoba lagi.": "Sync is delayed. Your data is safe on this device and will be retried.",
+    "Penyimpanan perangkat ini tidak cukup untuk menerima data dari akun Anda.": "This device does not have enough storage to receive the data from your account.",
+    "Terakhir tersinkron ": "Last synced ",
+    "Sinkronkan sekarang": "Sync now",
+    "Keluar di perangkat ini": "Sign out on this device",
+    "Anda keluar. Data tetap ada di perangkat ini dan di akun Anda.": "You are signed out. Your data stays on this device and in your account.",
+    "Hapus data cloud": "Delete cloud data",
+    "Hapus data cloud?": "Delete cloud data?",
+    "Salinan data Anda di server dan akun login MotoPit akan dihapus permanen, dan sinkronisasi berhenti di semua perangkat. Data yang sudah ada di tiap perangkat tidak ikut terhapus.": "Your data on the server and your MotoPit sign-in will be permanently deleted, and syncing stops on all devices. Data already on each device is kept.",
+    "Data cloud dihapus. Data di perangkat ini tetap ada.": "Cloud data deleted. The data on this device is kept.",
+    "Data cloud dihapus, tetapi akun login belum. Masuk lagi lalu ulangi \"Hapus data cloud\" untuk menghapusnya.": "Cloud data was deleted, but the sign-in account was not. Sign in again and repeat \"Delete cloud data\" to remove it.",
+    "Data cloud belum terhapus. Periksa internet, lalu coba lagi.": "The cloud data was not deleted. Check your internet and try again.",
+    "Data cloud dihapus dari perangkat lain, jadi sinkronisasi dimatikan. Data di perangkat ini tetap ada.": "The cloud data was deleted from another device, so sync was turned off. The data on this device is kept.",
+    " Salinan di cloud tidak ikut terhapus, dan perangkat ini keluar dari sinkronisasi.": " The cloud copy is not deleted, and this device is signed out of sync.",
+    " Karena sinkronisasi aktif, penggantian ini berlaku di semua perangkat Anda.": " Because sync is on, this replacement applies to all your devices.",
+    "Ada dua motor bernama sama: ": "Two motorcycles have the same name: ",
+    ". Bila itu motor yang sama dari dua perangkat, gabungkan riwayatnya.": ". If they are the same motorcycle from two devices, merge their history.",
+    "Gabungkan motor": "Merge motorcycles",
+    "Gabungkan motor?": "Merge motorcycles?",
+    "Riwayat servis dan odometer keduanya disatukan. Bila ada jadwal yang sama, pengaturan dari motor yang lebih dulu ditambahkan yang dipakai.": "Their service history and odometer log are combined. Where both have the same schedule, the settings from the motorcycle added first are used.",
+    "Motor digabungkan.": "Motorcycles merged.",
+    "Sudah pakai MotoPit di perangkat lain?": "Already use MotoPit on another device?",
+    "Masuk untuk mengambil data": "Sign in to get your data",
+    "Data disimpan di perangkat ini dan disinkronkan ke akun Anda.": "Data is stored on this device and synced to your account.",
+    " Salinannya ada di Supabase dan hanya bisa dibuka lewat akun Anda atau oleh pengelola MotoPit.": " A copy is kept in Supabase and can only be opened with your account or by the MotoPit administrator.",
+    " Semua data disimpan hanya di browser perangkat ini dan tidak dikirim ke server, kecuali Anda mengaktifkan sinkronisasi.": " All data is stored only in this device's browser and is not sent to a server unless you turn on sync.",
     "ya": "yes",
     "tidak": "no",
     "Sudah lewat": "Overdue",
@@ -674,8 +730,8 @@
    * Saat bahasa berganti, hanya teks yang persis sama dengan nama bawaan yang ditukar;
    * teks lain yang ditulis pengguna tidak disentuh.
    */
-  function localizeState(state, typeNames) {
-    const toEn = lang === 'en';
+  function localizeState(state, typeNames, to) {
+    const toEn = (to || lang) === 'en';
     const map = {};
     const add = (id) => { if (toEn) map[id] = EN[id]; else map[EN[id]] = id; };
     typeNames.forEach(add);

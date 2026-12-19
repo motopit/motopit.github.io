@@ -109,6 +109,7 @@
     try {
       mutator(state);
       L.save(state);
+      if (sync) sync.changed();
     } catch (e) {
       state = JSON.parse(before);
       I.set(state.settings.bahasa);
@@ -120,8 +121,196 @@
   function restore(snapshot, msg) {
     state = JSON.parse(snapshot);
     try { L.save(state); } catch (e) { toast(e.message, { type: 'err' }); return; }
+    if (sync) sync.changed();
     render();
     toast(msg || tr('Perubahan dibatalkan.'));
+  }
+
+  // ---------- Sinkronisasi antarperangkat (lihat sync.js) ----------
+  const cloud = window.MCSync.cloud;
+  let sync = null;
+  const syncOn = () => !!(sync && sync.meta.aktif);
+
+  function startSync() {
+    if (sync || loadError || ui.memoryOnly || !cloud.configured()) return;
+    sync = window.MCSync.createEngine({
+      storage: localStorage,
+      getState: () => state,
+      applyRemote,
+      shrink: shrinkPhotos,
+      onStatus: refreshSyncBox,
+      onReset: () => { cloud.signOut().catch(() => {}); toast(tr('Data cloud dihapus dari perangkat lain, jadi sinkronisasi dimatikan. Data di perangkat ini tetap ada.')); }
+    }, window.MCSync.supabaseBackend);
+    window.addEventListener('online', resumeSync);
+    window.addEventListener('offline', () => sync.offline());
+    resumeSync();
+  }
+  function resumeSync() {
+    if (!syncOn()) return;
+    if (navigator.onLine === false) { sync.offline(); return; }
+    const user = cloud.user();
+    if (!user || user.uid !== sync.meta.uid) { sync.halt(); sync.status.kode = 'galat'; sync.status.galat = 'login'; refreshSyncBox(); return; }
+    sync.connect();
+  }
+  /** Menerapkan perubahan dari perangkat lain. Formulir yang sedang diisi tidak diganggu. */
+  function applyRemote(mutator) {
+    const before = JSON.stringify(state);
+    try {
+      mutator(state);
+      if (!vehicleById(state.settings.motorAktif)) state.settings.motorAktif = state.vehicles[0] ? state.vehicles[0].id : null;
+      L.save(state);
+    } catch (e) { state = JSON.parse(before); return false; }
+    // "Urungkan" lama memakai salinan sebelum data baru masuk; tutup agar tidak menghapus data baru.
+    $$('#toast-root [data-undo]').forEach((x) => x.remove());
+    softRender();
+    return true;
+  }
+  function softRender() {
+    const a = document.activeElement;
+    const typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'radio' && a.type !== 'checkbox';
+    if ($('#view form[data-form]') || $('#sheet-root').innerHTML || typing) renderTopbar(); else render();
+  }
+  /** Tab lain di browser yang sama mengubah data: muat ulang agar tidak saling menimpa. */
+  function reloadFromDisk() {
+    if (loadError || ui.memoryOnly) return;
+    const r = L.load();
+    if (r.error || JSON.stringify(r.state) === JSON.stringify(state)) return;
+    state = r.state;
+    if (sync) sync.reload();
+    softRender();
+  }
+  async function shrinkPhotos(kind, rec) {
+    const small = (src) => new Promise((res) => {
+      const img = new Image();
+      img.onload = () => { const k = Math.min(1, 640 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.55)); };
+      img.onerror = () => res(src);
+      img.src = src;
+    });
+    if (Array.isArray(rec.foto)) rec.foto = await Promise.all(rec.foto.map(small));
+    else if (rec.foto) rec.foto = await small(rec.foto);
+    else return null;
+    return rec;
+  }
+
+  function openSyncSheet() {
+    openSheet(tr('Aktifkan sinkronisasi'), '<h3>' + tr('Yang perlu Anda ketahui') + '</h3><ul style="margin:8px 0 16px;padding-left:20px">' +
+      ['Data motor, jadwal, odometer, dan servis (termasuk foto dan nomor polisi bila diisi) akan disimpan di Supabase, layanan database online yang dikelola pembuat MotoPit.',
+        'Email Anda dicatat untuk login. Pengguna lain tidak bisa membuka data Anda.',
+        'Pengelola MotoPit secara teknis dapat mengakses data di server.',
+        'Data di perangkat ini digabung dengan data di akun Anda. Anda bisa keluar atau menghapus data cloud kapan saja.'].map((x) => '<li style="margin:6px 0">' + tr(x) + '</li>').join('') +
+      '</ul><form class="form" data-form="sync-auth" novalidate>' +
+      '<div class="field"><label for="sy-email">' + tr('Email') + '</label><input type="email" id="sy-email" name="email" autocomplete="username" inputmode="email" value="' + esc(sync.meta.email || '') + '" maxlength="200"></div>' +
+      '<div class="field"><label for="sy-pass">' + tr('Kata sandi') + '</label><input type="password" id="sy-pass" name="pass" autocomplete="current-password" maxlength="72"><p class="hint">' + tr('Minimal 8 karakter. Simpan baik-baik: MotoPit belum bisa mengirim email untuk mengganti kata sandi yang lupa.') + '</p></div>' +
+      '<div class="btn-row"><button type="submit" class="btn primary" value="masuk">' + tr('Masuk') + '</button><button type="submit" class="btn" value="baru">' + tr('Buat akun baru') + '</button></div></form>');
+  }
+  async function syncLogin(form, baru) {
+    const email = form.email.value.trim(), pass = form.pass.value;
+    if (!/^\S+@\S+\.\S+$/.test(email)) { fieldError(form, 'email', tr('Masukkan alamat email yang benar.')); return focusFirstError(form); }
+    if (pass.length < 8) { fieldError(form, 'pass', tr('Kata sandi minimal 8 karakter.')); return focusFirstError(form); }
+    const btns = $$('button[type="submit"]', form);
+    btns.forEach((b) => { b.disabled = true; });
+    let user;
+    try { user = await cloud.signIn(email, pass, baru); } catch (e) {
+      btns.forEach((b) => { b.disabled = false; });
+      const msg = {
+        invalid_credentials: tr('Email atau kata sandi salah. Belum punya akun? Pilih "Buat akun baru".'),
+        user_already_exists: tr('Email ini sudah punya akun. Pilih "Masuk".'),
+        email_exists: tr('Email ini sudah punya akun. Pilih "Masuk".'),
+        weak_password: tr('Kata sandi terlalu mudah ditebak. Pakai yang lebih panjang atau campur huruf dan angka.'),
+        email_address_invalid: tr('Masukkan alamat email yang benar.'),
+        email_not_confirmed: tr('Akun ini belum dikonfirmasi lewat email. Hubungi pengelola MotoPit.'),
+        over_request_rate_limit: tr('Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.')
+      }[e && e.code] || tr('Login gagal. Periksa internet, lalu coba lagi.');
+      fieldError(form, /exists|address/.test(e && e.code || '') ? 'email' : 'pass', msg);
+      return;
+    }
+    closeSheet();
+    if (sync.otherAccount(user.uid) && state.vehicles.some((v) => !v.isDemo)) {
+      const ok = await confirmDialog({ title: tr('Gabungkan ke akun ini?'), body: tr('Data di perangkat ini sebelumnya ditautkan ke akun lain. Jika dilanjutkan, data tersebut juga disalin ke ') + esc(user.email) + '.', confirm: tr('Gabungkan') });
+      if (!ok) { sync.disable(); cloud.signOut().catch(() => {}); return; }
+    }
+    sync.link(user.uid, user.email);
+    render();
+    toast(tr('Sinkronisasi aktif.'));
+  }
+  async function syncLogout() {
+    sync.disable();
+    try { await cloud.signOut(); } catch (_) { /* sesi lokal sudah dimatikan */ }
+    refreshSyncBox();
+    toast(tr('Anda keluar. Data tetap ada di perangkat ini dan di akun Anda.'));
+  }
+  async function syncWipe() {
+    const ok = await confirmDialog({ title: tr('Hapus data cloud?'), body: tr('Salinan data Anda di server dan akun login MotoPit akan dihapus permanen, dan sinkronisasi berhenti di semua perangkat. Data yang sudah ada di tiap perangkat tidak ikut terhapus.'), confirm: tr('Hapus data cloud'), danger: true });
+    if (!ok) return;
+    const uid = sync.meta.uid;
+    sync.halt();
+    try { await cloud.removeAccount(uid); } catch (e) { console.error(e); toast(tr('Data cloud belum terhapus. Periksa internet, lalu coba lagi.'), { type: 'err' }); resumeSync(); return; }
+    sync.disable();
+    refreshSyncBox();
+    toast(tr('Data cloud dihapus. Data di perangkat ini tetap ada.'));
+  }
+
+  /** Pasangan motor bernama sama (bukan contoh), biasanya dimasukkan terpisah di dua perangkat. */
+  function duplicatePair() {
+    const seen = {};
+    for (const v of state.vehicles) {
+      if (v.isDemo) continue;
+      const k = v.nama.trim().toLowerCase();
+      if (seen[k]) return String(seen[k].createdAt || '') <= String(v.createdAt || '') ? [seen[k], v] : [v, seen[k]];
+      seen[k] = v;
+    }
+    return null;
+  }
+  async function mergeDuplicate() {
+    if (!duplicatePair()) return;
+    const ok = await confirmDialog({ title: tr('Gabungkan motor?'), body: tr('Riwayat servis dan odometer keduanya disatukan. Bila ada jadwal yang sama, pengaturan dari motor yang lebih dulu ditambahkan yang dipakai.'), confirm: tr('Gabungkan motor') });
+    const pair = ok && duplicatePair();
+    if (!pair) return;
+    const [keep, drop] = pair.map((v) => v.id);
+    const snap = commit((st) => {
+      const a = st.vehicles.find((v) => v.id === keep), b = st.vehicles.find((v) => v.id === drop);
+      ['merek', 'model', 'tahun', 'plat', 'tglBeli', 'foto', 'fotoSumber'].forEach((k) => { if (!a[k] && b[k]) a[k] = b[k]; });
+      if ((b.odometerAt || '') > (a.odometerAt || '') || (b.odometerAt === a.odometerAt && b.odometer > a.odometer)) { a.odometer = b.odometer; a.odometerAt = b.odometerAt; }
+      const map = {};
+      st.schedules = st.schedules.filter((s) => {
+        if (s.vehicleId !== drop) return true;
+        const same = st.schedules.find((x) => x.vehicleId === keep && (s.typeId !== 'custom' ? x.typeId === s.typeId : x.nama === s.nama));
+        if (!same) { s.vehicleId = keep; return true; }
+        map[s.id] = same.id;
+        if ((s.lastDate || '') > (same.lastDate || '')) { same.lastDate = s.lastDate; same.lastKm = s.lastKm; }
+        return false;
+      });
+      st.services.forEach((s) => { if (s.vehicleId !== drop) return; s.vehicleId = keep; s.items.forEach((i) => { if (map[i.scheduleId]) i.scheduleId = map[i.scheduleId]; }); });
+      st.odometerLogs.forEach((l) => { if (l.vehicleId === drop) l.vehicleId = keep; });
+      st.vehicles = st.vehicles.filter((v) => v.id !== drop);
+      if (st.settings.motorAktif === drop) st.settings.motorAktif = keep;
+    });
+    if (snap) { render(); toast(tr('Motor digabungkan.'), { undo: () => restore(snap) }); }
+  }
+
+  function syncBox() {
+    if (!sync) return '';
+    let h = '<section class="section" id="sinkron"><h2>' + tr('Sinkronisasi antarperangkat') + '</h2><div class="form">';
+    if (!syncOn()) {
+      return h + '<p class="muted">' + tr('Masuk dengan email yang sama di tiap perangkat, lalu motor, jadwal, dan riwayat servis ikut tersinkron otomatis.') + '</p>' +
+        '<button type="button" class="btn primary" data-action="sync-start">' + icon('phone') + tr('Aktifkan sinkronisasi') + '</button></div></section>';
+    }
+    const s = sync.status, at = sync.meta.terakhir;
+    const perluLogin = s.galat === 'login';
+    const msg = s.kode === 'sinkron' ? tr('Semua perubahan tersinkron') : s.kode === 'mengirim' ? tr('Mengirim perubahan…') : s.kode === 'offline' ? tr('Offline. Perubahan disimpan di perangkat ini dan dikirim saat internet kembali.')
+      : s.kode === 'galat' ? (perluLogin ? tr('Sesi login berakhir. Masuk lagi untuk melanjutkan sinkronisasi.') : s.galat === 'simpan' ? tr('Penyimpanan perangkat ini tidak cukup untuk menerima data dari akun Anda.') : tr('Sinkronisasi tertunda. Data tetap aman di perangkat ini dan akan dicoba lagi.')) : tr('Menyambungkan…');
+    h += '<div class="note' + (s.kode === 'galat' ? ' warn' : '') + '" role="status">' + icon(s.kode === 'sinkron' ? 'check' : s.kode === 'galat' ? 'alert' : 'clock') + '<div><strong>' + msg + '</strong><br><span class="small">' + tr('Akun: ') + esc(sync.meta.email) +
+      (at ? '. ' + tr('Terakhir tersinkron ') + new Date(at).toLocaleString(I.locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') + '</span></div></div>';
+    const dup = duplicatePair();
+    if (dup) h += '<div class="note warn">' + icon('moto') + '<div>' + tr('Ada dua motor bernama sama: ') + '<strong>' + esc(dup[0].nama) + '</strong>' + tr('. Bila itu motor yang sama dari dua perangkat, gabungkan riwayatnya.') + '<div class="btn-row"><button type="button" class="btn small" data-action="merge-dup">' + tr('Gabungkan motor') + '</button></div></div></div>';
+    return h + '<div class="btn-row">' + (perluLogin ? '<button type="button" class="btn primary" data-action="sync-start">' + tr('Masuk') + '</button>' : '<button type="button" class="btn" data-action="sync-now">' + icon('undo') + tr('Sinkronkan sekarang') + '</button>') +
+      '<button type="button" class="btn" data-action="sync-logout">' + tr('Keluar di perangkat ini') + '</button></div>' +
+      (perluLogin ? '' : '<button type="button" class="btn danger" data-action="sync-wipe">' + icon('trash') + tr('Hapus data cloud') + '</button>') + '</div></section>';
+  }
+  function refreshSyncBox() {
+    const el = $('#sinkron');
+    const h = syncBox();
+    if (el && el.dataset.isi !== h) { el.outerHTML = h; const now = $('#sinkron'); if (now) now.dataset.isi = h; }
   }
 
   // ---------- Toast ----------
@@ -130,6 +319,7 @@
     const root = $('#toast-root');
     const el = document.createElement('div');
     el.className = 'toast';
+    if (opts.undo) el.dataset.undo = '1';
     el.setAttribute('role', opts.type === 'err' ? 'alert' : 'status');
     el.innerHTML = icon(opts.type === 'err' ? 'alert' : 'check') + '<span class="msg">' + esc(msg) + '</span>' +
       (opts.undo ? '<button type="button" data-t="undo">' + tr('Urungkan') + '</button>' : '') +
@@ -349,6 +539,7 @@
       '<li>' + icon('bell') + '<span>' + tr('Lihat mana yang sudah lewat, segera, atau masih aman.') + '</span></li></ul>' +
       '<div class="btn-row"><a class="btn primary" href="#/kendaraan/baru">' + icon('plus') + tr('Tambah motor') + '</a>' +
       '<button type="button" class="btn" data-action="load-demo">' + icon('book') + tr('Mulai dengan contoh') + '</button></div>' +
+      (sync ? '<div class="note">' + icon('phone') + '<div>' + tr('Sudah pakai MotoPit di perangkat lain?') + '<div class="btn-row"><button type="button" class="btn small" data-action="sync-start">' + tr('Masuk untuk mengambil data') + '</button></div></div></div>' : '') +
       '<p class="muted small">' + tr('Data contoh diberi label ') + '<span class="chip-demo">' + tr('Contoh') + '</span>' + tr(' dan bisa dihapus kapan saja dari Beranda atau Pengaturan.') + '</p></div>';
   }
 
@@ -880,6 +1071,8 @@
       '<div class="field"><div class="lbl">' + tr('Satuan jarak') + '</div>' + ch('satuan', st.satuan, [['km', tr('Kilometer (km)')], ['mi', tr('Mil (mi)')]]) + '<p class="hint">' + tr('Data tetap disimpan dalam kilometer dan dikonversi saat ditampilkan.') + '</p></div>' +
       '<label class="switch"><span><strong>' + tr('Efek gerak') + '</strong><br><span class="small muted">' + tr('Animasi saat menggulir, angka odometer berputar, dan perayaan setelah servis. Mengikuti pengaturan "kurangi gerakan" di perangkat Anda.') + '</span></span><input type="checkbox" data-setting-bool="animasi"' + (st.animasi ? ' checked' : '') + '></label></div></section>';
 
+    h += syncBox();
+
     // Pengingat
     const s = notifSupport();
     h += '<section class="section" id="pengingat"><h2>' + tr('Pengingat') + '</h2><div class="form">';
@@ -914,7 +1107,7 @@
 
     // Akun & privasi
     h += '<section class="section"><h2>' + tr('Akun dan privasi') + '</h2><div class="form">' +
-      '<div class="note">' + icon('shield') + '<div><strong>' + tr('Mode lokal, tanpa akun.') + '</strong>' + tr(' Semua data disimpan hanya di browser perangkat ini dan tidak dikirim ke server atau pihak lain. Sinkronisasi antarperangkat belum tersedia di versi ini; untuk pindah perangkat, gunakan Ekspor dan Impor cadangan.') + '</div></div>' +
+      '<div class="note">' + icon('shield') + '<div>' + (syncOn() ? '<strong>' + tr('Data disimpan di perangkat ini dan disinkronkan ke akun Anda.') + '</strong>' + tr(' Salinannya ada di Supabase dan hanya bisa dibuka lewat akun Anda atau oleh pengelola MotoPit.') : sync ? '<strong>' + tr('Mode lokal, tanpa akun.') + '</strong>' + tr(' Semua data disimpan hanya di browser perangkat ini dan tidak dikirim ke server, kecuali Anda mengaktifkan sinkronisasi.') : '<strong>' + tr('Mode lokal, tanpa akun.') + '</strong>' + tr(' Semua data disimpan hanya di browser perangkat ini dan tidak dikirim ke server atau pihak lain. Sinkronisasi antarperangkat belum tersedia di versi ini; untuk pindah perangkat, gunakan Ekspor dan Impor cadangan.')) + '</div></div>' +
       '<details class="disclosure"><summary>' + tr('Data apa saja yang disimpan?') + '</summary><ul style="margin:0 0 14px;padding-left:20px">' +
       '<li>' + tr('Data motor: nama panggilan, merek, model, tahun, jenis, tanggal beli, dan nomor polisi (opsional).') + '</li><li>' + tr('Riwayat odometer beserta tanggalnya.') + '</li>' +
       '<li>' + tr('Jadwal perawatan dan pengaturan pengingat.') + '</li><li>' + tr('Catatan servis: tanggal, pekerjaan, bengkel, biaya, suku cadang, catatan, dan foto (opsional).') + '</li>' +
@@ -926,7 +1119,7 @@
       (hasDemo() ? '<button type="button" class="btn" data-action="clear-demo">' + icon('trash') + tr('Hapus data contoh') + '</button>' : '<button type="button" class="btn" data-action="load-demo">' + icon('book') + tr('Tambahkan data contoh') + '</button>') +
       '<button type="button" class="btn danger" data-action="wipe">' + icon('trash') + tr('Hapus semua data') + '</button></div></section>';
 
-    h += '<section class="section"><h2>' + tr('Tentang') + '</h2><p class="muted">' + tr('MotoPit 1.2. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.') + '</p>' +
+    h += '<section class="section"><h2>' + tr('Tentang') + '</h2><p class="muted">' + tr('MotoPit 1.3. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.') + '</p>' +
       '<p style="margin-top:10px"><a href="#/edukasi">' + tr('Panduan perawatan dan istilah') + '</a></p></section>';
     return h;
   }
@@ -959,6 +1152,11 @@
     const id = el.dataset.id;
     switch (a) {
       case 'close-sheet': closeSheet(); break;
+      case 'sync-start': openSyncSheet(); break;
+      case 'sync-now': resumeSync(); break;
+      case 'sync-logout': syncLogout(); break;
+      case 'sync-wipe': syncWipe(); break;
+      case 'merge-dup': mergeDuplicate(); break;
       case 'term': {
         const g = D.GLOSSARY[el.dataset.term];
         openSheet(g.judul, '<p>' + esc(g.isi) + '</p><div class="btn-row" style="margin-top:18px"><button type="button" class="btn" data-action="close-sheet">' + tr('Mengerti') + '</button></div>');
@@ -1051,7 +1249,10 @@
         const ok = await confirmDialog({ title: tr('Mulai dari awal?'), body: tr('Data yang rusak akan dihapus dan tidak bisa dikembalikan. Unduh data mentah dulu jika perlu.'), confirm: tr('Hapus dan mulai'), danger: true });
         if (!ok) break;
         try { localStorage.removeItem(L.KEY); } catch (_) { /* abaikan */ }
-        loadError = null; state = L.emptyState(); render();
+        loadError = null; state = L.emptyState();
+        startSync();
+        if (syncOn()) { sync.disable(); cloud.signOut().catch(() => {}); }
+        render();
         break;
       }
     }
@@ -1146,7 +1347,8 @@
     if (!kind) return;
     e.preventDefault();
     clearErrors(form);
-    if (kind === 'service') submitService(form);
+    if (kind === 'sync-auth') syncLogin(form, e.submitter && e.submitter.value === 'baru');
+    else if (kind === 'service') submitService(form);
     else if (kind === 'vehicle-step') submitVehicleStep(form);
     else if (kind === 'vehicle-edit') submitVehicleEdit(form);
     else if (kind === 'schedule') submitSchedule(form);
@@ -1383,8 +1585,9 @@
   }
 
   async function wipeAll() {
-    const ok = await confirmDialog({ title: tr('Hapus semua data?'), body: tr('Semua motor, jadwal, riwayat servis, foto, dan pengaturan di perangkat ini akan dihapus permanen. Ekspor cadangan dulu jika ingin menyimpannya.'), confirm: tr('Hapus semua'), danger: true });
+    const ok = await confirmDialog({ title: tr('Hapus semua data?'), body: tr('Semua motor, jadwal, riwayat servis, foto, dan pengaturan di perangkat ini akan dihapus permanen. Ekspor cadangan dulu jika ingin menyimpannya.') + (syncOn() ? tr(' Salinan di cloud tidak ikut terhapus, dan perangkat ini keluar dari sinkronisasi.') : ''), confirm: tr('Hapus semua'), danger: true });
     if (!ok) return;
+    if (syncOn()) { sync.disable(); cloud.signOut().catch(() => {}); }
     const snap = JSON.stringify(state);
     state = L.emptyState();
     state.settings.bahasa = I.get();
@@ -1557,7 +1760,10 @@
         c.height = Math.round(img.height * scale);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         URL.revokeObjectURL(url);
-        resolve(c.toDataURL('image/jpeg', 0.7));
+        // Dibatasi sekitar 160 KB agar 4 foto muat dalam satu catatan sinkronisasi.
+        let q = 0.7, out = c.toDataURL('image/jpeg', q);
+        while (out.length > 220000 && q > 0.2) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+        resolve(out);
       };
       img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
       img.src = url;
@@ -1601,7 +1807,7 @@
       let data;
       try { data = JSON.parse(reader.result); } catch (_) { toast(tr('File bukan cadangan MotoPit yang valid. Pilih file .json hasil "Ekspor cadangan".'), { type: 'err' }); return; }
       if (!data || !Array.isArray(data.vehicles) || !Array.isArray(data.services)) { toast(tr('Isi file tidak dikenali sebagai cadangan MotoPit.'), { type: 'err' }); return; }
-      const ok = await confirmDialog({ title: tr('Impor cadangan?'), body: tr('Data di perangkat ini akan diganti dengan isi cadangan (') + data.vehicles.length + tr(' motor, ') + data.services.length + tr(' catatan servis).'), confirm: tr('Ganti dengan cadangan') });
+      const ok = await confirmDialog({ title: tr('Impor cadangan?'), body: tr('Data di perangkat ini akan diganti dengan isi cadangan (') + data.vehicles.length + tr(' motor, ') + data.services.length + tr(' catatan servis).') + (syncOn() ? tr(' Karena sinkronisasi aktif, penggantian ini berlaku di semua perangkat Anda.') : ''), confirm: tr('Ganti dengan cadangan') });
       if (!ok) return;
       const snap = commit((st) => {
         const base = L.emptyState();
@@ -1779,11 +1985,13 @@
     try { reduceQuery.addEventListener('change', () => applyTheme()); } catch (_) { /* browser lama */ }
     try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme()); } catch (_) { /* browser lama */ }
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; if (ui.route.startsWith('pengaturan')) render(); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkNotifications(); renderTopbar(); } });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { reloadFromDisk(); checkNotifications(); renderTopbar(); } });
+    window.addEventListener('storage', (e) => { if (e.key === L.KEY) reloadFromDisk(); else if (e.key === window.MCSync.META_KEY && sync) sync.reload(); });
     setInterval(checkNotifications, 30 * 60 * 1000);
     if (!window.MC_SINGLE_FILE && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       navigator.serviceWorker.register('sw.js').then((reg) => { swReg = reg; checkNotifications(); }).catch(() => { /* PWA offline tidak tersedia di lingkungan ini */ });
     }
+    startSync();
     render();
     checkNotifications();
   }

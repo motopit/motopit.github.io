@@ -1,9 +1,9 @@
 /* MotoPit service worker: menyimpan file aplikasi agar bisa dibuka tanpa internet.
    Data pengguna tidak lewat sini; data ada di localStorage perangkat. */
-const CACHE = 'motopit-v5';
+const CACHE = 'motopit-v6';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './app.css',
-  './i18n.js', './data.js', './logic.js', './app.js',
+  './i18n.js', './data.js', './logic.js', './sync-config.js', './sync.js', './app.js',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './logo.png'
 ];
 
