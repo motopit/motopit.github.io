@@ -6,6 +6,16 @@
  */
 (function () {
   'use strict';
+  const tr = window.MCI18n.tr;
+  /** Membungkus objek teks agar setiap dibaca mengikuti bahasa yang sedang dipilih. */
+  const localized = (o) => {
+    const out = {};
+    Object.keys(o).forEach((k) => {
+      const v = o[k];
+      Object.defineProperty(out, k, { enumerable: true, get: () => typeof v === 'string' && k !== 'id' ? tr(v) : Array.isArray(v) ? v.map(tr) : v });
+    });
+    return out;
+  };
 
   /** @typedef {'matic'|'bebek'|'sport'} JenisMotor */
 
@@ -13,7 +23,7 @@
    * Jenis perawatan bawaan.
    * `cocok(v)` menentukan apakah jenis ini relevan untuk motor v (dipakai saat menyarankan).
    */
-  const TYPES = [
+  const TYPES_ID = [
     {
       id: 'oli_mesin', nama: 'Ganti oli mesin', contohKm: 3000, contohBulan: 3,
       cocok: () => true,
@@ -120,6 +130,9 @@
     }
   ];
 
+  const TYPE_NAMES = TYPES_ID.map((t) => t.nama);   // nama asli (Indonesia), untuk menukar bahasa data tersimpan
+  const TYPES = TYPES_ID.map(localized);
+
   const GLOSSARY = {
     odometer: { judul: 'Odometer', isi: 'Angka total jarak tempuh motor yang tampil di panel speedometer. MotoPit tidak membaca odometer otomatis; Anda perlu memasukkannya sendiri.' },
     interval: { judul: 'Interval servis', isi: 'Jarak tempuh atau lama waktu di antara dua servis. Contoh: setiap 3.000 km atau setiap 3 bulan, mana yang lebih dulu. Angka yang tepat berbeda untuk tiap motor; lihat buku manual.' },
@@ -131,7 +144,9 @@
     radiator: { judul: 'Radiator', isi: 'Bagian sistem pendingin cairan. Jika motor Anda tidak memakai radiator (berpendingin udara), perawatan ini tidak diperlukan.' }
   };
 
-  const JENIS_LABEL = { matic: 'Matic', bebek: 'Bebek', sport: 'Sport / kopling' };
+  Object.keys(GLOSSARY).forEach((k) => { GLOSSARY[k] = localized(GLOSSARY[k]); });
+
+  const JENIS_LABEL = localized({ matic: 'Matic', bebek: 'Bebek', sport: 'Sport / kopling' });
 
   // ---------- Data contoh (simulasi) ----------
   function makeDemo(uid, todayISO, addDays) {
@@ -185,5 +200,5 @@
     return { vehicles: [v1, v2], schedules, services, odometerLogs };
   }
 
-  window.MCData = { TYPES, GLOSSARY, JENIS_LABEL, makeDemo };
+  window.MCData = { TYPES, TYPE_NAMES, GLOSSARY, JENIS_LABEL, makeDemo };
 })();

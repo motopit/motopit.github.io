@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>MotoPit — Catatan Perawatan Motor</title>
-  <meta name="claude:search" content="MotoPit adalah aplikasi pencatat perawatan motor berbahasa Indonesia. Pengguna menambah motor, memperbarui odometer, mengatur jadwal servis berdasarkan kilometer atau waktu, mencatat servis dan biaya, lalu melihat riwayat. Logonya roda motor krem di atas pin burgundy dengan bendera finis; warnanya navy, burgundy, dan krem (Pantone Navy Blazer, Burgundy, Seedpearl), seperti panel instrumen motor, dengan navigasi bawah di ponsel. Mirip buku servis digital atau pengingat ganti oli.">
+  <meta name="claude:search" content="MotoPit adalah aplikasi pencatat perawatan motor dalam bahasa Indonesia dan Inggris. Pengguna menambah motor, memperbarui odometer, mengatur jadwal servis berdasarkan kilometer atau waktu, mencatat servis dan biaya, lalu melihat riwayat. Logonya roda motor krem di atas pin burgundy dengan bendera finis; warnanya biru navy, merah burgundy, dan krem cerah (dicerahkan dari Pantone Navy Blazer, Burgundy, Seedpearl), seperti panel instrumen motor, dengan navigasi bawah di ponsel. Mirip buku servis digital atau pengingat ganti oli.">
   <meta name="description" content="Catat servis motor, pantau odometer, dan lihat jadwal perawatan berikutnya. Data tersimpan di perangkat Anda.">
-  <meta name="theme-color" content="#E6DAC4">
+  <meta name="theme-color" content="#FFF4DF">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MotoPit">
@@ -20,7 +20,17 @@
   <div class="shell">
     <nav class="nav" id="nav" aria-label="Navigasi utama"></nav>
     <div class="col">
-      <header class="topbar" id="topbar"></header>
+      <div class="topwrap" id="topwrap">
+        <header class="topbar" id="topbar"></header>
+        <div class="road" aria-hidden="true">
+          <i></i>
+          <svg class="rider" viewBox="0 0 44 26" width="44" height="26">
+            <g class="wheel" style="transform-origin:9px 18px"><circle cx="9" cy="18" r="6.5"/><path d="M9 11.5v13M2.5 18h13"/></g>
+            <g class="wheel" style="transform-origin:34px 18px"><circle cx="34" cy="18" r="6.5"/><path d="M34 11.5v13M27.5 18h13"/></g>
+            <path class="body" d="M9 18 14 9h9l3-2.5h4L34 18M14 9H7.5M23 9l-4 8h-6M30 6.5 28.5 3H25"/>
+          </svg>
+        </div>
+      </div>
       <main id="view" class="view" tabindex="-1">
         <div class="state-block" role="status">
           <div class="spinner" aria-hidden="true"></div>
@@ -29,9 +39,11 @@
       </main>
     </div>
   </div>
+  <button type="button" class="to-top no-print" id="to-top" tabindex="-1" aria-label="Kembali ke atas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button>
   <div id="sheet-root"></div>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
   <noscript><p style="padding:24px">MotoPit membutuhkan JavaScript. Aktifkan JavaScript di browser Anda, lalu muat ulang halaman.</p></noscript>
+  <script src="i18n.js"></script>
   <script src="data.js"></script>
   <script src="logic.js"></script>
   <script src="app.js"></script>

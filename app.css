@@ -1,37 +1,37 @@
-/* MotoPit — "panel instrumen" dengan tiga warna Pantone (padanan sRGB):
-     Navy Blazer 19-3923 TCX  #282D3C  teks utama, panel instrumen
-     Burgundy    19-1617 TCX  #64313E  aksen dan tombol utama
-     Seedpearl   12-0703 TCX  #E6DAC4  latar terang, teks di atas panel gelap
-   Warna turunan (lebih terang/gelap) dipakai bila warna aslinya kurang kontras.
+/* MotoPit — "panel instrumen" cerah. Tiga warna dasarnya dari Pantone, dinaikkan kecerahan dan kejenuhannya:
+     Navy Blazer 19-3923 TCX  #282D3C  → biru navy   #273A86
+     Burgundy    19-1617 TCX  #64313E  → merah anggur #B5264F
+     Seedpearl   12-0703 TCX  #E6DAC4  → krem cerah  #FFE2A8 / latar #FFF4DF
    Huruf angka memakai Bahnschrift (DIN, khas papan instrumen) bila tersedia. */
 
 :root {
-  --navy: #282D3C;
-  --burgundy: #64313E;
-  --pearl: #E6DAC4;
+  --navy: #273A86;
+  --burgundy: #B5264F;
+  --pearl: #FFE2A8;
 
-  --bg: var(--pearl);
-  --surface: #FBF7F0;
-  --surface-2: #EFE6D6;
-  --ink: var(--navy);
-  --muted: #5B5966;
-  --line: #D2C4AA;
+  --bg: #FFF4DF;
+  --surface: #FFFFFF;
+  --surface-2: #FFE9C4;
+  --ink: #1C2857;
+  --muted: #56597A;
+  --line: #F0D6A6;
   --oil: var(--burgundy);   /* aksen: garis aktif, titik, ikon */
   --btn: var(--burgundy);   /* tombol utama */
-  --btn-ink: #FBF7F0;
+  --btn-ink: #FFFFFF;
   --toast-act: var(--pearl);
-  --dash: var(--navy);      /* panel instrumen tetap gelap di kedua tema */
-  --dash-ink: #F6F0E5;
-  --dash-dim: #B9B3A6;
+  --dash: var(--navy);      /* panel instrumen tetap biru di kedua tema */
+  --dash-ink: #FFFFFF;
+  --dash-dim: #CBD4F7;
   --dash-accent: var(--pearl);
-  --ok: #1D7350;
-  --ok-bg: #E2F3EA;
-  --soon: #8A5300;
-  --soon-bg: #FFF1D1;
-  --late: #B3261E;
-  --late-bg: #FCE4E1;
-  --info: #3B4258;
-  --info-bg: #F3EEE6;
+  --dash-btn: #D12E61;
+  --ok: #0B7A4B;
+  --ok-bg: #D3F6E3;
+  --soon: #8F5000;
+  --soon-bg: #FFE7AE;
+  --late: #C4201B;
+  --late-bg: #FFDEDB;
+  --info: #2F449C;
+  --info-bg: #E6EBFF;
   --focus: #2563EB;
 
   --font-body: "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", sans-serif;
@@ -42,36 +42,34 @@
   --r-field: 12px;
   --tap: 52px;
   --nav-h: 68px;
+  --top-h: 80px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   color-scheme: light;
 }
 
 :root[data-theme="gelap"] {
-  --bg: #1D2029;
-  --surface: var(--navy);
-  --surface-2: #323849;
-  --ink: var(--pearl);
-  --muted: #B3AA9A;
-  --line: #414860;
-  --oil: #D08A9A;           /* burgundy dicerahkan agar terlihat di latar gelap */
-  --btn: #7A3B4B;
-  --btn-ink: #F6F0E5;
-  --toast-act: var(--burgundy);
-  --dash: var(--navy);
-  --dash-ink: #F6F0E5;
-  --dash-dim: #B9B3A6;
-  --ok: #6FD0A4;
-  --ok-bg: #133528;
-  --soon: #FFC864;
-  --soon-bg: #3A2C0E;
-  --late: #FF8A80;
-  --late-bg: #3E1714;
-  --info: #C9C3D6;
-  --info-bg: #2B3142;
-  --focus: #7AA7FF;
+  --bg: #141A33;
+  --surface: #1F2850;
+  --surface-2: #2B3669;
+  --ink: #FFF0D2;
+  --muted: #BDC3E2;
+  --line: #3B4784;
+  --oil: #FF86A6;           /* merah anggur dicerahkan agar terlihat di latar gelap */
+  --btn: #CB2D5E;
+  --btn-ink: #FFFFFF;
+  --toast-act: #A31F46;
+  --dash: #2B409A;
+  --ok: #6BE3A8;
+  --ok-bg: #11402F;
+  --soon: #FFCB5C;
+  --soon-bg: #47350B;
+  --late: #FF9A91;
+  --late-bg: #4C1A1C;
+  --info: #C3CDFF;
+  --info-bg: #2A3568;
+  --focus: #8FB4FF;
   color-scheme: dark;
 }
-
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; font-size: 100%; }
 html[data-teks="besar"] { font-size: 112.5%; }
@@ -103,14 +101,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* ---------- Kerangka ---------- */
 .shell { min-height: 100vh; }
 .col { min-width: 0; }
-.topbar {
+.topwrap {
   position: sticky; top: 0; z-index: 10;
-  display: flex; align-items: center; gap: 12px;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
   background: var(--bg);
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid transparent;
+}
+.topbar {
+  display: flex; align-items: center; gap: 12px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 2px;
 }
 .topbar .brand { display: flex; align-items: center; gap: 8px; font-family: var(--font-num); font-weight: 600; font-size: 1.15rem; }
 .topbar .brand svg { width: 28px; height: 28px; }
@@ -202,9 +201,9 @@ label.btn:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 }
 .dash::after { /* garis skala tipis seperti speedometer */
   content: ""; position: absolute; left: -10%; right: -10%; bottom: -60%; height: 120%;
-  border-radius: 50%; border-top: 2px dashed rgba(255,255,255,0.06); pointer-events: none;
+  border-radius: 50%; border-top: 2px dashed rgba(255,226,168,0.22); pointer-events: none;
 }
-:root[data-theme="gelap"] .dash { box-shadow: inset 0 0 0 1px rgba(230, 218, 196, 0.14); }
+:root[data-theme="gelap"] .dash { box-shadow: inset 0 0 0 1px rgba(255, 226, 168, 0.18); }
 .dash-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .dash-name { font-family: var(--font-num); font-size: 1.25rem; font-weight: 600; }
 .dash-sub { color: var(--dash-dim); font-size: 0.92rem; }
@@ -214,16 +213,16 @@ label.btn:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
   font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: 600;
   font-size: clamp(2rem, 9vw, 2.9rem); line-height: 1; width: 1.05em; text-align: center;
   padding: 0.16em 0; border-radius: 8px;
-  background: linear-gradient(#3A4054, #1A1D27 48%, #1A1D27 52%, #3A4054);
+  background: linear-gradient(#34468F, #101838 46%, #101838 54%, #34468F);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
 }
-.odo .d.lead { color: #6B6E7C; }
+.odo .d.lead { color: #7C8ACB; }
 .odo .unit { align-self: flex-end; font-family: var(--font-num); color: var(--dash-accent); font-size: 1.1rem; margin-left: 6px; padding-bottom: 4px; }
 .dash .btn-row { margin-top: 16px; }
 .dash .btn { border-color: rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: var(--dash-ink); }
-.dash .btn.primary { background: var(--burgundy); border-color: rgba(230, 218, 196, 0.5); color: #F6F0E5; }
+.dash .btn.primary { background: var(--dash-btn); border-color: var(--dash-btn); color: #FFFFFF; }
 .dash .chip-demo { background: rgba(255,255,255,0.12); color: var(--dash-ink); }
-.dash-note { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(230,218,196,0.12); color: #F6F0E5; font-size: 0.93rem; display: flex; gap: 8px; align-items: flex-start; }
+.dash-note { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,226,168,0.16); color: #FFF6E2; font-size: 0.93rem; display: flex; gap: 8px; align-items: flex-start; }
 .dash-note svg { width: 20px; height: 20px; flex: none; margin-top: 1px; }
 
 /* Logo MotoPit */
@@ -327,7 +326,7 @@ input[type="text"], input[type="number"], input[type="date"], input[type="search
 textarea { min-height: 88px; resize: vertical; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 25%, transparent); }
 [aria-invalid="true"] { border-color: var(--late) !important; }
-.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .input-unit { position: relative; }
 .input-unit input { padding-right: 56px; }
 .input-unit span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 600; pointer-events: none; }
@@ -396,9 +395,9 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
 .tbl td.r, .tbl th.r { text-align: right; font-variant-numeric: tabular-nums; }
 .tbl tr.empty td { color: var(--muted); font-style: italic; }
 
-.filters { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+.filters { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .filters .wide { grid-column: 1 / -1; }
-@media (min-width: 700px) { .filters { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 700px) { .filters { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .seg { display: inline-flex; border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; }
 .seg button { border: 0; background: var(--surface); padding: 0 14px; min-height: 42px; font-weight: 600; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
 .seg button svg { width: 18px; height: 18px; }
@@ -457,9 +456,111 @@ details.disclosure summary { min-height: 48px; display: flex; align-items: cente
 .onb ul.points li { display: flex; gap: 12px; align-items: flex-start; }
 .onb ul.points svg { width: 24px; height: 24px; flex: none; color: var(--oil); margin-top: 1px; }
 
+/* ---------- Gulir: jalan & pengendara ----------
+   Motor kecil melaju di bawah bilah atas mengikuti posisi gulir; --p (0–1) dan --roda diisi app.js. */
+.road { position: relative; height: 22px; margin: 0 16px; opacity: 0; transition: opacity .25s; }
+.topwrap.scrollable .road { opacity: 1; }
+.road::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 1px; height: 3px; border-radius: 3px;
+  background: repeating-linear-gradient(90deg, var(--line) 0 12px, transparent 12px 20px);
+}
+.road > i { position: absolute; left: 0; bottom: 1px; height: 3px; width: 100%; border-radius: 3px; background: var(--oil); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
+.rider { position: absolute; bottom: 2px; width: 34px; height: 20px; left: calc(var(--p, 0) * (100% - 34px)); fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s; }
+.rider .body { stroke: var(--oil); stroke-width: 3; }
+.rider .wheel { transform: rotate(var(--roda, 0deg)); }
+.rider .wheel path { stroke-width: 1; }
+.topwrap[data-arah="mundur"] .rider { transform: scaleX(-1); }
+.topwrap { transition: box-shadow .2s; }
+.topwrap.scrolled { box-shadow: 0 6px 18px -12px rgba(28, 40, 87, .55); }
+
+/* Odometer ringkas di bilah atas setelah panel terlewati */
+.topbar a.btn { flex: none; }
+.top-odo { flex: none; font-weight: 600; white-space: nowrap; color: var(--oil); max-width: 0; opacity: 0; overflow: hidden; transform: translateY(8px); transition: max-width .25s, opacity .2s, transform .25s; }
+.topwrap.odo-lewat .top-odo { max-width: 140px; opacity: 1; transform: none; }
+.topwrap.odo-lewat .brand-txt { display: none; }
+
+/* Judul kelompok jadwal menempel saat digulir */
+.group-label { position: sticky; top: var(--top-h); z-index: 3; background: var(--bg); padding: 6px 4px; margin: 14px 0 4px; }
+
+/* Kartu motor: geser dengan titik henti di tengah */
+.vpicker { scroll-behavior: smooth; overscroll-behavior-x: contain; }
+.vcard { scroll-snap-align: center; transition: transform .2s, border-color .2s; }
+.vcard[aria-pressed="true"] { border-color: var(--oil); box-shadow: inset 0 0 0 1.5px var(--oil); }
+.vcard:active { transform: scale(.97); }
+
+/* Linimasa terisi mengikuti gulir */
+.timeline::after { content: ""; position: absolute; left: 9px; top: 6px; width: 2px; height: max(0px, calc(var(--tl, 0px) - 12px)); background: var(--oil); }
+.tl-item::before { background: var(--line); transition: background .25s, transform .25s; z-index: 1; }
+.tl-item.on::before { background: var(--oil); transform: scale(1.15); }
+
+/* Muncul saat digulir */
+.reveal { transition: opacity .38s ease-out var(--d, 0ms), transform .38s cubic-bezier(.2,.7,.2,1) var(--d, 0ms); }
+.reveal.pre { opacity: 0; transform: translateY(22px); }
+.bar > i { transition: width .8s cubic-bezier(.2,.7,.2,1) .12s; }
+.pre .bar > i, .pre-bar .bar > i { width: 0 !important; transition: none; }
+
+/* Perpindahan halaman searah menu */
+.view.enter-f { animation: geser-f .26s cubic-bezier(.2,.7,.2,1); }
+.view.enter-b { animation: geser-b .26s cubic-bezier(.2,.7,.2,1); }
+@keyframes geser-f { from { transform: translateX(28px); opacity: .2; } }
+@keyframes geser-b { from { transform: translateX(-28px); opacity: .2; } }
+.nav a.pop svg { animation: pop .34s cubic-bezier(.2,.7,.2,1); }
+@keyframes pop { 40% { transform: translateY(-4px) scale(1.16); } }
+.nav a[aria-current="page"] svg { color: var(--oil); }
+.btn { transition: transform .12s, border-color .15s; }
+.btn:active { transform: scale(.97); }
+
+/* Kembali ke atas, dengan cincin posisi gulir */
+.to-top {
+  position: fixed; right: 16px; bottom: calc(var(--nav-h) + var(--safe-b) + 14px); z-index: 15; width: 50px; height: 50px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; color: var(--ink);
+  background: radial-gradient(closest-side, var(--surface) 84%, transparent 86%), conic-gradient(var(--oil) calc(var(--p, 0) * 1turn), var(--line) 0);
+  opacity: 0; visibility: hidden; transform: translateY(14px); transition: opacity .2s, transform .2s, visibility .2s; box-shadow: 0 6px 16px -6px rgba(28, 40, 87, .5);
+}
+.to-top.show { opacity: 1; visibility: visible; transform: none; }
+.to-top:focus-visible { border-radius: 50%; }
+.to-top svg { width: 24px; height: 24px; }
+@media (min-width: 900px) { .to-top { bottom: 24px; right: 24px; } .road { margin: 0 32px; } }
+
+/* Drum odometer */
+.odo .win { display: block; height: 1em; overflow: hidden; }
+.odo .reel { display: block; transform: translateY(calc(var(--n, 0) * -1em)); transition: transform .95s cubic-bezier(.2,.75,.25,1); }
+.odo .reel b { display: block; height: 1em; line-height: 1; font-weight: inherit; }
+
+/* Meter jadwal */
+.meter { display: flex; align-items: center; gap: 14px; margin-top: 12px; text-decoration: none; position: relative; z-index: 1; }
+.meter svg { width: 104px; height: 59px; flex: none; fill: none; stroke-width: 9; overflow: visible; }
+.meter strong { display: block; font-family: var(--font-num); font-size: 1.1rem; font-weight: 600; }
+.meter .m-late { stroke: #FF6B6B; } .meter .m-soon { stroke: #FFC93C; } .meter .m-ok { stroke: #3DDC97; }
+.meter .needle { transform-origin: 60px 60px; transform: rotate(var(--a)); animation: jarum 1.1s cubic-bezier(.3,1.3,.5,1); }
+.meter .needle path { stroke: #FFFFFF; stroke-width: 3.5; stroke-linecap: round; }
+.meter circle { fill: var(--dash-accent); }
+@keyframes jarum { from { transform: rotate(-84deg); } }
+.dash .btn-row { position: relative; z-index: 1; }
+
+/* Garis finis setelah servis disimpan */
+.finish { position: fixed; inset: 0; z-index: 55; pointer-events: none; overflow: hidden; }
+.finish .flag {
+  position: absolute; left: 0; right: 0; top: 38%; height: 72px; opacity: .95;
+  background: conic-gradient(#1C2857 25%, #FFFFFF 0 50%, #1C2857 0 75%, #FFFFFF 0) 0 0 / 36px 36px;
+  animation: bendera 1.1s cubic-bezier(.6,0,.3,1) both;
+}
+@keyframes bendera { 0% { transform: translateX(-102%) skewX(-14deg); } 45%, 55% { transform: translateX(0) skewX(-14deg) scaleX(1.1); } 100% { transform: translateX(104%) skewX(-14deg); } }
+.finish i { position: absolute; left: 50%; top: 48%; width: 11px; height: 16px; border-radius: 2px; animation: serpih 1.7s cubic-bezier(.15,.7,.4,1) calc(.35s + var(--d)) both; }
+.finish .c0 { background: #D12E61; } .finish .c1 { background: #FFC93C; } .finish .c2 { background: #4C67E0; } .finish .c3 { background: #3DDC97; }
+@keyframes serpih {
+  0% { transform: translate(0, 0) scale(0); opacity: 1; }
+  45% { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 1; }
+  100% { transform: translate(calc(var(--x) * 1.15), 45vh) rotate(calc(var(--r) * 2)); opacity: 0; }
+}
+
+/* Efek dimatikan lewat Pengaturan atau setelan perangkat */
+:root[data-gerak="tidak"] *, :root[data-gerak="tidak"] *::before, :root[data-gerak="tidak"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+:root[data-gerak="tidak"] .rider .wheel { transform: none; }
+@media print { .reveal.pre { opacity: 1; transform: none; } .to-top, .finish { display: none; } .group-label { position: static; } }
 /* ---------- Cetak (PDF) ---------- */
 @media print {
-  .nav, .topbar, .no-print, .toast-root, #sheet-root { display: none !important; }
+  .nav, .topwrap, .no-print, .toast-root, #sheet-root { display: none !important; }
   body { background: #fff; color: #000; font-size: 12pt; }
   .view { padding: 0; max-width: none; }
   .print-only { display: block !important; }

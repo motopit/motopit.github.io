@@ -1,6 +1,8 @@
 /* MotoPit — penyimpanan lokal, utilitas tanggal/angka, dan perhitungan status jadwal. */
 (function () {
   'use strict';
+  const I = window.MCI18n;
+  const tr = I.tr;
 
   const KEY = 'motocare.v1';           // nama lama sengaja dipertahankan agar data pengguna lama tetap terbaca
   const DRAFT_PREFIX = 'motocare.draft.';
@@ -39,12 +41,13 @@
     return Math.round((parseISO(bISO) - parseISO(aISO)) / 86400000);
   }
 
-  const fmtDate = (iso, opts) => iso ? parseISO(iso).toLocaleDateString('id-ID', opts || { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
-  const fmtNum = (n) => Math.round(n).toLocaleString('id-ID');
-  const fmtRp = (n) => 'Rp' + Math.round(n || 0).toLocaleString('id-ID');
+  const fmtDate = (iso, opts) => iso ? parseISO(iso).toLocaleDateString(I.locale(), opts || { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+  const fmtNum = (n) => Math.round(n).toLocaleString(I.locale());
+  const fmtRp = (n) => 'Rp' + Math.round(n || 0).toLocaleString(I.locale());
 
   function relDays(iso) {
     const n = daysBetween(todayISO(), iso);
+    if (I.get() === 'en') return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n > 0 ? 'in ' + n + ' days' : -n + ' days ago';
     if (n === 0) return 'hari ini';
     if (n === 1) return 'besok';
     if (n === -1) return 'kemarin';
@@ -52,12 +55,16 @@
     return Math.abs(n) + ' hari lalu';
   }
 
+  const nBulan = (n) => n + (I.get() === 'en' ? (n === 1 ? ' month' : ' months') : ' bulan');
+
   // ---------- Penyimpanan ----------
   function emptyState() {
     return {
       version: 1,
       settings: {
         tema: 'sistem',          // 'sistem' | 'terang' | 'gelap'
+        bahasa: 'id',            // 'id' | 'en'
+        animasi: true,           // efek gerak; selalu mati bila perangkat meminta "kurangi gerakan"
         satuan: 'km',            // 'km' | 'mi' — data selalu disimpan dalam km
         ukuranTeks: 'normal',    // 'normal' | 'besar' | 'sangat-besar'
         fotoOtomatis: null,      // null = belum ditanya; true/false = pilihan pengguna
@@ -99,7 +106,7 @@
     }
   }
 
-  /** Menyimpan state. Melempar Error berbahasa Indonesia bila penuh. */
+  /** Menyimpan state. Melempar Error dengan pesan siap tampil bila penuh. */
   function save(state) {
     if (memoryOnly) return;
     try {
@@ -107,8 +114,8 @@
     } catch (e) {
       const full = e && (e.name === 'QuotaExceededError' || e.code === 22);
       throw new Error(full
-        ? 'Penyimpanan perangkat penuh. Hapus beberapa foto nota atau ekspor lalu hapus catatan lama, kemudian coba lagi.'
-        : 'Data tidak dapat disimpan di perangkat ini. Pastikan browser tidak dalam mode yang memblokir penyimpanan.');
+        ? tr('Penyimpanan perangkat penuh. Hapus beberapa foto nota atau ekspor lalu hapus catatan lama, kemudian coba lagi.')
+        : tr('Data tidak dapat disimpan di perangkat ini. Pastikan browser tidak dalam mode yang memblokir penyimpanan.'));
     }
   }
 
@@ -154,8 +161,8 @@
     const last = lastDone(state, sch);
     const r = { status: 'aman', last, dueKm: null, dueDate: null, sisaKm: null, sisaHari: null, progres: 0, urut: Infinity };
 
-    if (!sch.intervalKm && !sch.intervalBulan) { r.status = 'perlu'; r.alasan = 'Interval belum diatur'; return finish(r, sch, today); }
-    if (!last) { r.status = 'perlu'; r.alasan = 'Belum ada data servis terakhir'; return finish(r, sch, today); }
+    if (!sch.intervalKm && !sch.intervalBulan) { r.status = 'perlu'; r.alasan = tr('Interval belum diatur'); return finish(r, sch, today); }
+    if (!last) { r.status = 'perlu'; r.alasan = tr('Belum ada data servis terakhir'); return finish(r, sch, today); }
 
     const p = [];
     if (sch.intervalKm && last.km != null && v) {
@@ -169,7 +176,7 @@
       const total = daysBetween(last.date, r.dueDate) || 1;
       p.push(daysBetween(last.date, today) / total);
     }
-    if (r.dueKm == null && r.dueDate == null) { r.status = 'perlu'; r.alasan = 'Data servis terakhir belum lengkap'; return finish(r, sch, today); }
+    if (r.dueKm == null && r.dueDate == null) { r.status = 'perlu'; r.alasan = tr('Data servis terakhir belum lengkap'); return finish(r, sch, today); }
 
     r.progres = Math.max(0, Math.min(1, Math.max.apply(null, p)));
     const lewat = (r.sisaKm != null && r.sisaKm <= 0) || (r.sisaHari != null && r.sisaHari <= 0);
@@ -189,12 +196,12 @@
   }
 
   const STATUS = {
-    lewat: { label: 'Sudah lewat', ikon: 'alert', kelas: 'st-lewat' },
-    segera: { label: 'Segera', ikon: 'clock', kelas: 'st-segera' },
-    aman: { label: 'Aman', ikon: 'check', kelas: 'st-aman' },
-    perlu: { label: 'Perlu dijadwalkan', ikon: 'help', kelas: 'st-perlu' },
-    tunda: { label: 'Ditunda', ikon: 'pause', kelas: 'st-tunda' },
-    mati: { label: 'Pengingat mati', ikon: 'bellOff', kelas: 'st-mati' }
+    lewat: { get label() { return tr('Sudah lewat'); }, ikon: 'alert', kelas: 'st-lewat' },
+    segera: { get label() { return tr('Segera'); }, ikon: 'clock', kelas: 'st-segera' },
+    aman: { get label() { return tr('Aman'); }, ikon: 'check', kelas: 'st-aman' },
+    perlu: { get label() { return tr('Perlu dijadwalkan'); }, ikon: 'help', kelas: 'st-perlu' },
+    tunda: { get label() { return tr('Ditunda'); }, ikon: 'pause', kelas: 'st-tunda' },
+    mati: { get label() { return tr('Pengingat mati'); }, ikon: 'bellOff', kelas: 'st-mati' }
   };
 
   // ---------- CSV ----------
@@ -208,7 +215,7 @@
 
   window.MCLogic = {
     uid, todayISO, toISO, parseISO, addDays, addMonths, daysBetween, relDays,
-    fmtDate, fmtNum, fmtRp, load, save, emptyState, drafts,
+    nBulan, fmtDate, fmtNum, fmtRp, load, save, emptyState, drafts,
     toDisplay, fromDisplay, lastDone, scheduleStatus, STATUS, toCSV, KEY
   };
 })();
