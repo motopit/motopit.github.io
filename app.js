@@ -292,12 +292,52 @@
     if (snap) { render(); toast(tr('Motor digabungkan.'), { undo: () => restore(snap) }); }
   }
 
+  // ---------- Panduan sinkronisasi (#/sinkron) ----------
+  const LINK_SINKRON = 'https://motopit.github.io/#/sinkron';
+  /** Kode QR statis berisi LINK_SINKRON saja; tidak memuat akun atau data. */
+  const QR = '8tq16n 4ifu4h 6gsp5p 6h44m5 6h3dct 4itc8x 8tz2pr dm2o 6wzk7s 3rn7w6 6gobkw 82jqqw o828x 2nr1ir 8gdnmk 69g2d1 5skm5o 567d2v 8qen2h 6096ao 58runr otug 8u440s 4j09hv 6gj7cr 6gk2rx 6gtz3y 4jc0jh 8ubb38';
+  const qrSvg = () => '<svg class="qr" viewBox="-4 -4 37 37" role="img" aria-label="' + tr('Kode QR untuk membuka motopit.github.io') + '" shape-rendering="crispEdges"><path fill="#fff" d="M-4-4h37v37h-37z"/><path fill="#000" d="' +
+    QR.split(' ').map((r, y) => parseInt(r, 36).toString(2).padStart(29, '0').split('').map((b, x) => b === '1' ? 'M' + x + ' ' + y + 'h1v1h-1z' : '').join('')).join('') + '"/></svg>';
+  async function copyLink() {
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: 'MotoPit', url: LINK_SINKRON }); } catch (_) { /* dibatalkan */ } return; }
+    try { await navigator.clipboard.writeText(LINK_SINKRON); toast(tr('Tautan disalin. Kirim ke perangkat kedua Anda.')); }
+    catch (_) { toast(tr('Tautan tidak bisa disalin. Buka motopit.github.io di perangkat kedua.'), { type: 'err' }); }
+  }
+  function pageSync() {
+    const head = '<div class="page-head"><div><h1>' + tr('Sinkron antarperangkat') + '</h1><p class="muted">' + tr('Satu akun di semua perangkat. Yang Anda catat di HP ikut muncul di laptop, dan sebaliknya.') + '</p></div></div>';
+    if (!sync) return head + '<div class="note">' + icon('info') + '<div>' + tr('Sinkronisasi tidak tersedia di sini. Anda tetap bisa memindahkan data: unduh cadangan di Pengaturan, lalu impor di perangkat lain.') + ' <a href="#/pengaturan">' + tr('Buka Pengaturan') + '</a></div></div>';
+    const on = syncOn();
+    const li = (judul, isi, beres) => '<li' + (beres ? ' class="beres"' : '') + '><div><h2>' + judul + '</h2>' + isi + '</div></li>';
+    const faq = (q, a) => '<details><summary>' + q + icon('down') + '</summary><p>' + a + '</p></details>';
+    return head + '<div class="sync-page"><ol class="langkah">' +
+      li(tr('Aktifkan di perangkat pertama'), on ? '<p>' + tr('Sudah aktif di perangkat ini dengan akun ') + '<strong>' + esc(sync.meta.email) + '</strong>.</p>'
+        : '<p>' + tr('Mulai dari perangkat yang sudah berisi data motor. Isi email dan kata sandi, lalu pilih "Buat akun baru".') + '</p><button type="button" class="btn primary" data-action="sync-start">' + icon('phone') + tr('Aktifkan sinkronisasi') + '</button>', on) +
+      li(tr('Buka MotoPit di perangkat kedua'), '<div class="qr-baris">' + qrSvg() + '<div><p>' + tr('Pindai kode ini dengan kamera HP, atau ketik alamat ini di browser:') + '</p><p class="alamat">motopit.github.io</p><button type="button" class="btn small" data-action="copy-link">' + icon('share') + tr('Kirim tautan') + '</button></div></div>') +
+      li(tr('Masuk dengan akun yang sama'), '<p>' + tr('Di perangkat kedua, ketuk "Aktifkan sinkronisasi", isi email dan kata sandi yang sama, lalu pilih "Masuk". Jangan membuat akun baru lagi.') + '</p>') +
+      li(tr('Selesai, tinggal dipakai'), '<p>' + tr('Motor, warna, jadwal, odometer, dan riwayat servis muncul di kedua perangkat. Perubahan berikutnya menyusul dalam sekitar 30 detik selama MotoPit terbuka dan ada internet.') + '</p>') +
+      '</ol><div class="sync-samping">' + (on ? syncBox() : '') + '<section class="section"><h2>' + tr('Kalau ada kendala') + '</h2><div class="lp-faq">' +
+      faq(tr('Data belum muncul di perangkat lain'), tr('Pastikan emailnya sama persis di kedua perangkat, lalu ketuk "Sinkronkan sekarang" di keduanya. Data contoh dan isi Pengaturan memang tidak ikut disinkronkan.')) +
+      faq(tr('Motor yang sama muncul dua kali'), tr('Ini terjadi bila motornya sempat dimasukkan di kedua perangkat. Samakan namanya, lalu ketuk "Gabungkan motor" di halaman ini.')) +
+      faq(tr('Lupa kata sandi'), tr('MotoPit belum bisa mengirim email pengganti. Di perangkat yang masih masuk, ketuk "Hapus data cloud", lalu buat akun lagi dengan email yang sama. Data di perangkat itu tidak ikut terhapus.')) +
+      faq(tr('Tidak ingin memakai akun'), tr('Unduh cadangan di Pengaturan, kirim berkasnya ke perangkat lain, lalu impor di sana. Cara ini menyalin sekali, tidak otomatis.')) +
+      '</div></section></div></div>';
+  }
+  /** Ringkasan sinkronisasi di Beranda. */
+  function syncStrip() {
+    if (!sync) return '';
+    const s = sync.status;
+    const teks = !syncOn() ? [tr('Buka data yang sama di HP dan laptop'), tr('Masuk dengan satu akun di tiap perangkat. Lihat caranya.')]
+      : [s.kode === 'galat' ? tr('Sinkronisasi perlu diperiksa') : s.kode === 'offline' ? tr('Offline, dikirim saat internet kembali') : tr('Tersinkron antarperangkat'), tr('Akun: ') + esc(sync.meta.email)];
+    return '<a class="sync-strip" id="sinkron-ringkas" href="#/sinkron"><svg viewBox="0 0 64 40" aria-hidden="true"><rect x="6" y="3" width="38" height="26" rx="3"/><path d="M1 34h44"/><rect x="42" y="12" width="17" height="26" rx="3.5"/></svg><span><strong>' + teks[0] + '</strong><span class="muted small">' + teks[1] + '</span></span>' + icon('chev') + '</a>';
+  }
+
   function syncBox() {
     if (!sync) return '';
+    const panduan = parseRoute().parts[0] === 'sinkron' ? '' : '<a class="btn ghost" href="#/sinkron">' + icon('book') + tr('Lihat cara sinkron') + '</a>';
     let h = '<section class="section" id="sinkron"><h2>' + tr('Sinkronisasi antarperangkat') + '</h2><div class="form">';
     if (!syncOn()) {
       return h + '<p class="muted">' + tr('Masuk dengan email yang sama di tiap perangkat, lalu motor, jadwal, dan riwayat servis ikut tersinkron otomatis.') + '</p>' +
-        '<button type="button" class="btn primary" data-action="sync-start">' + icon('phone') + tr('Aktifkan sinkronisasi') + '</button></div></section>';
+        '<button type="button" class="btn primary" data-action="sync-start">' + icon('phone') + tr('Aktifkan sinkronisasi') + '</button>' + panduan + '</div></section>';
     }
     const s = sync.status, at = sync.meta.terakhir;
     const perluLogin = s.galat === 'login';
@@ -309,9 +349,11 @@
     if (dup) h += '<div class="note warn">' + icon('moto') + '<div>' + tr('Ada dua motor bernama sama: ') + '<strong>' + esc(dup[0].nama) + '</strong>' + tr('. Bila itu motor yang sama dari dua perangkat, gabungkan riwayatnya.') + '<div class="btn-row"><button type="button" class="btn small" data-action="merge-dup">' + tr('Gabungkan motor') + '</button></div></div></div>';
     return h + '<div class="btn-row">' + (perluLogin ? '<button type="button" class="btn primary" data-action="sync-start">' + tr('Masuk') + '</button>' : '<button type="button" class="btn" data-action="sync-now">' + icon('undo') + tr('Sinkronkan sekarang') + '</button>') +
       '<button type="button" class="btn" data-action="sync-logout">' + tr('Keluar di perangkat ini') + '</button></div>' +
-      (perluLogin ? '' : '<button type="button" class="btn danger" data-action="sync-wipe">' + icon('trash') + tr('Hapus data cloud') + '</button>') + '</div></section>';
+      panduan + (perluLogin ? '' : '<button type="button" class="btn danger" data-action="sync-wipe">' + icon('trash') + tr('Hapus data cloud') + '</button>') + '</div></section>';
   }
   function refreshSyncBox() {
+    const strip = $('#sinkron-ringkas');
+    if (strip) strip.outerHTML = syncStrip();
     const el = $('#sinkron');
     const h = syncBox();
     if (el && el.dataset.isi !== h) { el.outerHTML = h; const now = $('#sinkron'); if (now) now.dataset.isi = h; }
@@ -416,12 +458,12 @@
     if (p === 'jadwal' || p === 'edukasi') return 'jadwal';
     if (p === 'riwayat' || p === 'servis') return 'riwayat';
     if (p === 'kendaraan') return 'kendaraan';
-    if (p === 'pengaturan') return 'pengaturan';
+    if (p === 'pengaturan' || p === 'sinkron') return 'pengaturan';
     return 'beranda';
   }
   /** Halaman perkenalan tampil untuk pengunjung baru, dan di #/tentang untuk siapa pun. */
   const isLanding = (parts) => !loadError && (parts[0] === 'tentang' || (!parts[0] && !state.vehicles.length));
-  const landingCtx = () => ({ icon, logo: LOGO, logoFull: LOGO_FULL, sync: !!sync, hasVehicles: state.vehicles.length > 0, fullBtn: fullBtn() });
+  const landingCtx = () => ({ icon, logo: LOGO, logoFull: LOGO_FULL, sync: !!sync, hasVehicles: state.vehicles.length > 0, fullBtn: fullBtn(), show3D, gas: (m) => { if (d3.mesin) d3.mesin.gas(m); }, petunjuk: petunjukPutar, warnaStatus: WARNA_STATUS });
   /** Tombol layar penuh; tidak tampil di browser yang tidak mendukungnya. */
   function fullBtn() {
     if (!document.fullscreenEnabled) return '';
@@ -442,6 +484,7 @@
     const view = $('#view');
     if (loadError) { view.innerHTML = pageLoadError(); return; }
     const [a, b, c] = route.parts;
+    view.classList.toggle('lebar', !a && !ui.landing);
     // Form yang ditinggalkan tidak dipertahankan di memori (draf servis/motor baru tetap tersimpan sebagai draf).
     if (a !== 'servis' || !(b === 'baru' || c === 'edit')) ui.sf = null;
     if (a !== 'kendaraan' || !(b === 'baru' || c === 'edit')) ui.vf = null;
@@ -460,6 +503,7 @@
       else if (a === 'kendaraan' && c === 'edit') html = pageVehicleEdit(b);
       else if (a === 'kendaraan') html = pageVehicles();
       else if (a === 'pengaturan') html = pageSettings();
+      else if (a === 'sinkron') html = pageSync();
       else html = pageNotFound();
     } catch (e) {
       console.error(e);
@@ -489,7 +533,7 @@
     if (nav.dataset.bahasa !== I.get()) {
       nav.dataset.bahasa = I.get();
       nav.innerHTML = '<div class="nav-brand">' + LOGO + '<span>Moto<span class="pit">Pit</span></span></div><div class="nav-items"><i class="nav-ind" aria-hidden="true"></i>' + items.map((i) =>
-        '<a href="' + i[1] + '" data-nav="' + i[0] + '">' + icon(i[2]) + '<span>' + i[3] + '</span></a>').join('') + '</div><a class="nav-about" href="#/tentang">' + tr('Tentang MotoPit') + '</a>';
+        '<a href="' + i[1] + '" data-nav="' + i[0] + '">' + icon(i[2]) + '<span>' + i[3] + '</span></a>').join('') + '</div><div class="nav-kaki">' + (cloud.configured() ? '<a class="nav-about" href="#/sinkron">' + icon('phone') + tr('Sinkron perangkat') + '</a>' : '') + '<a class="nav-about" href="#/tentang">' + icon('info') + tr('Tentang MotoPit') + '</a></div>';
     }
     $$('[data-nav]', nav).forEach((a, i) => {
       const on = a.dataset.nav === active;
@@ -569,6 +613,90 @@
   }
   const REEL = '0123456789'.split('').map((x) => '<b>' + x + '</b>').join('');
 
+  // ---------- Panggung motor 3D (lihat motor3d.js) ----------
+  const warnaMotor = () => [['#B3163F', tr('Merah anggur')], ['#E0242F', tr('Merah')], ['#F0681C', tr('Oranye')], ['#F2B01E', tr('Kuning')], ['#17915A', tr('Hijau')],
+    ['#1F6FE0', tr('Biru')], ['#1E2F78', tr('Biru tua')], ['#F1F2F5', tr('Putih')], ['#98A1B1', tr('Abu-abu')], ['#1B1E26', tr('Hitam')]];
+  const catMotor = (v) => /^#[0-9a-f]{6}$/i.test(v && v.warna || '') ? v.warna : '#B3163F';
+  /** Bentuk 3D: pilihan pengguna dulu; tanpa pilihan, ditebak dari merek dan model. */
+  const SKUTIK_STANDAR = /beat|scoopy|genio|mio|fino|fazzio|filano|vespa|primavera|sprint|spacy/i;
+  function bentuk3D(v) {
+    if (v.jenis === 'bebek' || v.jenis === 'sport') return v.jenis;
+    if (v.bentuk === 'aerox' || v.bentuk === 'matic') return v.bentuk;
+    return SKUTIK_STANDAR.test((v.merek || '') + ' ' + (v.model || '')) ? 'matic' : 'aerox';
+  }
+  const WARNA_STATUS = { lewat: '#FF6B6B', segera: '#FFC93C', aman: '#3DDC97', tunda: '#9FB0F5', perlu: '#9FB0F5' };
+  const d3 = { mesin: null, gagal: false, kunci: null };
+  /** Memasang motor 3D ke .stage di halaman yang baru digambar. kunci berubah = motor melaju masuk. */
+  function show3D(data, kunci) {
+    const host = $('.stage');
+    if (!host) { if (d3.mesin) d3.mesin.detach(); return; }
+    if (!d3.mesin && !d3.gagal) {
+      d3.mesin = window.MC3D && window.MC3D.create({ gerak: motionOK, diputar: sudahDiputar });
+      d3.gagal = !d3.mesin;
+    }
+    host.classList.toggle('datar', d3.gagal);
+    if (d3.gagal) return;
+    const baru = d3.kunci !== kunci;
+    const masuk = !baru ? false : d3.kunci && host.dataset.jenis === d3.host ? 'ganti' : true;
+    d3.kunci = kunci; d3.host = host.dataset.jenis;
+    d3.mesin.attach(host, $('.stage-bike', host), $$('.spot', host).map((el) => ({ el, part: el.dataset.part, big: el.dataset.big === '1' })));
+    d3.mesin.set(Object.assign({ sisi: 1, seg: [] }, data), masuk);
+  }
+  function sudahDiputar() {
+    const el = $('.stage-hint');
+    if (!el || el.classList.contains('hilang')) return;
+    el.classList.add('hilang');
+    try { localStorage.setItem('motocare.putar', '1'); } catch (_) { /* petunjuk tampil lagi lain kali */ }
+  }
+  const petunjukPutar = () => { let sudah = false; try { sudah = !!localStorage.getItem('motocare.putar'); } catch (_) { /* tampilkan saja */ } return sudah ? '' : '<p class="stage-hint" aria-hidden="true">' + tr('Geser motornya untuk memutar') + '</p>'; };
+  const KIRI_3D = { aerox: ['cvt', 'oli_gardan', 'filter_udara', 'aki', 'throttle'], matic: ['cvt', 'oli_gardan', 'filter_udara', 'aki', 'throttle'], bebek: ['rantai', 'aki', 'oli_gardan', 'cvt'], sport: ['rantai', 'aki', 'filter_udara', 'oli_gardan'] };
+  function homeStageData(v, all) {
+    const aktif = all.filter((x) => x.r.status !== 'mati');
+    const jenis = bentuk3D(v);
+    const penting = aktif.find((x) => x.r.status === 'lewat' || x.r.status === 'segera');
+    return {
+      jenis, warna: catMotor(v), plat: v.plat || '',
+      seg: aktif.slice(0, 16).map((x) => ({ c: WARNA_STATUS[x.r.status] || '#9FB0F5', p: x.r.status === 'perlu' ? 0 : Math.max(0.04, Math.min(1, x.r.progres || 0)) })),
+      sisi: penting && KIRI_3D[jenis].includes(penting.s.typeId) ? -1 : 1
+    };
+  }
+  /** Keterangan singkat untuk label di motor. */
+  function shortDue(r) {
+    if (r.status === 'perlu') return tr('Belum dijadwalkan');
+    if (r.status === 'tunda') return tr('Ditunda');
+    const km = r.sisaKm != null && (r.sisaHari == null || r.statusAsli !== 'lewat' || r.sisaKm <= 0) ? r.sisaKm : null;
+    const lewat = (n) => tr('Lewat {n}').replace('{n}', n);
+    if (km != null) return km < 0 ? lewat(dist(-km)) : km === 0 ? tr('Tepat di batas') : dist(km) + tr(' lagi');
+    if (r.sisaHari == null) return '';
+    return r.sisaHari < 0 ? lewat(-r.sisaHari + tr(' hari')) : r.sisaHari === 0 ? tr('Hari ini') : r.sisaHari + tr(' hari lagi');
+  }
+  function spots(all) {
+    const aktif = all.filter((x) => x.r.status !== 'mati' && x.s.typeId !== 'custom');
+    const mendesak = aktif.filter((x) => x.r.status === 'lewat' || x.r.status === 'segera').length;
+    return '<div class="spots">' + aktif.map((x, i) => '<a class="spot ' + L.STATUS[x.r.status].kelas + '" href="#/jadwal/' + x.s.id + '" data-part="' + esc(x.s.typeId) + '" data-big="' + (i < Math.max(2, Math.min(4, mendesak)) ? 1 : 0) + '">' +
+      '<i aria-hidden="true"></i><span><b>' + esc(x.s.nama) + '</b><small>' + esc(shortDue(x.r)) + '</small></span></a>').join('') + '</div>';
+  }
+  /** Pilihan warna: tombol di Beranda, radio di formulir motor. */
+  function swatches(now, form) {
+    return warnaMotor().map(([hex, nama]) => form
+      ? '<label class="cat"><input type="radio" name="warna" data-bind="vf:warna" value="' + hex + '"' + (hex === now ? ' checked' : '') + ' aria-label="' + nama + '"><span style="--c:' + hex + '" title="' + nama + '"></span></label>'
+      : '<button type="button" class="cat" data-action="set-warna" data-w="' + hex + '" aria-pressed="' + (hex === now) + '" aria-label="' + nama + '"><span style="--c:' + hex + '" title="' + nama + '"></span></button>').join('');
+  }
+  function setWarna(hex) {
+    const v = activeVehicle();
+    if (!v || !warnaMotor().some((w) => w[0] === hex)) return;
+    if (!commit((st) => { st.vehicles.find((x) => x.id === v.id).warna = hex; })) return;
+    $$('.stage-warna .cat').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.w === hex)));
+    show3D(homeStageData(activeVehicle(), schedulesWithStatus(v.id).sort(byUrgency)), v.id);
+  }
+  /** Pratinjau 3D di formulir motor mengikuti jenis, warna, dan nomor polisi yang sedang diisi. */
+  const show3DForm = () => {
+    const f = ui.vf; if (!f || !$('.stage')) return;
+    const bentuk = bentuk3D(f), box = $('#bentuk-field');
+    if (box) { box.hidden = f.jenis !== 'matic'; const r = box.querySelector('input[value="' + bentuk + '"]'); if (r) r.checked = true; }
+    show3D({ jenis: bentuk, warna: catMotor(f), plat: String(f.plat || '').trim().toUpperCase() }, 'isian:' + f.key + bentuk);
+  };
+
   /** Meter setengah lingkaran: berapa jadwal aktif yang masih aman. Bukan penilaian kondisi mesin. */
   function scheduleMeter(all) {
     const aktif = all.filter((x) => x.r.status !== 'perlu' && x.r.status !== 'mati');
@@ -600,43 +728,45 @@
     const staleDays = v.odometerAt ? L.daysBetween(v.odometerAt, L.todayISO()) : null;
     const stale = staleDays != null && staleDays >= state.settings.odoBasiHari;
 
-    let h = '';
+    const hitung = (k) => all.filter((x) => x.r.statusAsli === k && x.r.status !== 'mati').length;
+    const skala = [['lewat', tr('lewat')], ['segera', tr('segera')], ['aman', tr('aman')]].map(([k, t]) => [L.STATUS[k].kelas, hitung(k), t]).filter((x) => x[1]);
+
+    let h = '<h1 class="sr">' + tr('Beranda') + '</h1><section class="stage" data-jenis="beranda" aria-labelledby="dash-name"><div class="stage-in">';
+    h += '<div class="stage-say">' + (v.foto ? '<img class="stage-photo" src="' + esc(v.foto) + '" alt="' + tr('Foto ') + esc(v.nama) + '">' : '') + '<div><h2 class="stage-name" id="dash-name">' + esc(v.nama) + '</h2>' +
+      '<p class="dash-sub">' + esc(vehicleDesc(v)) + demoChip(v) + '</p></div></div>' +
+      '<div class="stage-bike" role="img" aria-label="' + tr('Ilustrasi 3D ') + esc(v.nama) + '">' + icon('moto').replace('<svg', '<svg class="stage-datar"') + petunjukPutar() + '</div>' +
+      '<div class="stage-data">' + odoDigits(v.odometer) +
+      '<p class="dash-sub">' + tr('Odometer diperbarui ') + (v.odometerAt ? L.relDays(v.odometerAt) : tr('belum pernah')) + (stale ? tr('. Perbarui agar jadwal berbasis kilometer tetap tepat.') : '') + '</p>' +
+      (skala.length ? '<a class="stage-skala" href="#/jadwal" title="' + tr('Menurut jadwal yang Anda atur, bukan kondisi mesin.') + '"><span class="sr">' + tr('Jadwal: ') + '</span>' + skala.map((x) => '<span class="' + x[0] + '"><b>' + x[1] + '</b> ' + x[2] + '</span>').join('') + '</a>' : '') +
+      '<div class="btn-row"><a class="btn primary" href="#/servis/baru">' + icon('wrench') + tr('Catat servis') + '</a>' +
+      '<button type="button" class="btn" data-action="odometer" data-id="' + v.id + '">' + icon('gauge') + tr('Perbarui odometer') + '</button></div></div>' +
+      '<div class="stage-tools"><div class="stage-tabs" role="group" aria-label="' + tr('Pilih motor') + '">' + (state.vehicles.length > 1 ? state.vehicles.map((x) => {
+        const n = schedulesWithStatus(x.id).filter((y) => y.r.status === 'lewat' || y.r.status === 'segera').length;
+        return '<button type="button" data-action="select-vehicle" data-id="' + x.id + '" aria-pressed="' + (x.id === v.id) + '"><i style="--c:' + catMotor(x) + '" aria-hidden="true"></i>' + esc(x.nama) + (n ? '<b class="num" title="' + n + tr(' perlu perhatian') + '">' + n + '</b>' : '') + '</button>';
+      }).join('') : '') + '<a href="#/kendaraan/baru">' + icon('plus') + tr('Tambah motor') + '</a></div>' +
+      '<div class="stage-atur"><button type="button" class="stage-btn" data-action="buka-warna" aria-expanded="false" aria-controls="stage-warna"><i style="--c:' + catMotor(v) + '" aria-hidden="true"></i>' + tr('Warna motor') + '</button>' +
+      '<button type="button" class="stage-btn ikon" data-action="putar" data-d="-0.8" aria-label="' + tr('Putar ke kiri') + '">' + icon('back') + '</button><button type="button" class="stage-btn ikon" data-action="putar" data-d="0.8" aria-label="' + tr('Putar ke kanan') + '">' + icon('chev') + '</button>' +
+      '<div class="stage-warna" id="stage-warna" role="group" aria-label="' + tr('Warna motor') + '" hidden>' + swatches(catMotor(v)) + '</div></div></div>' +
+      '</div>' + spots(all) + '</section><div class="home-isi">';
     if (hasDemo()) {
       h += '<div class="note strip no-print">' + icon('info') + '<span>' + tr('Anda sedang melihat ') + '<strong>' + tr('data contoh') + '</strong>' + tr(' (simulasi), ditandai label ') + '<span class="chip-demo">' + tr('Contoh') + '</span>.</span>' +
         '<button type="button" class="btn small" data-action="clear-demo">' + icon('trash') + tr('Hapus data contoh') + '</button></div>';
     }
-    h += '<h1 class="sr">' + tr('Beranda') + '</h1><div class="home' + (terdekat.length || perlu.length ? '' : ' ringkas') + '"><div class="home-l">';
-    h += '<section class="dash" aria-labelledby="dash-name"><div class="dash-top"><div><div class="dash-name" id="dash-name">' + esc(v.nama) + demoChip(v) + '</div>' +
-      '<div class="dash-sub">' + esc(vehicleDesc(v)) + (v.plat ? ' (' + esc(v.plat) + ')' : '') + '</div></div>' + (v.foto ? '<img class="dash-photo" src="' + esc(v.foto) + '" alt="' + tr('Foto ') + esc(v.nama) + '">' : '') + '</div>' +
-      '<div class="label">' + icon('gauge').replace('<svg', '<svg width="18" height="18"') + tr('Odometer terakhir') + '</div>' + odoDigits(v.odometer) +
-      '<div class="dash-sub">' + tr('Diperbarui ') + (v.odometerAt ? L.fmtDate(v.odometerAt) + ' (' + L.relDays(v.odometerAt) + ')' : tr('belum pernah')) + '</div>' +
-      (stale ? '<div class="dash-note" role="note">' + icon('clock') + '<span>' + tr('Odometer belum diperbarui selama ') + staleDays + tr(' hari. Perbarui agar jadwal berbasis kilometer tetap tepat.') + '</span></div>' : '') +
-      scheduleMeter(all) +
-      '<div class="btn-row"><a class="btn primary" href="#/servis/baru">' + icon('wrench') + tr('Catat servis') + '</a>' +
-      '<button type="button" class="btn" data-action="odometer" data-id="' + v.id + '">' + icon('gauge') + tr('Perbarui odometer') + '</button></div></section>';
-
-    h += '<div class="vpicker" role="group" aria-label="' + tr('Pilih motor') + '">' + state.vehicles.map((x) => {
-      const n = schedulesWithStatus(x.id).filter((y) => y.r.status === 'lewat' || y.r.status === 'segera').length;
-      return '<button type="button" class="vcard" data-action="select-vehicle" data-id="' + x.id + '" aria-pressed="' + (x.id === v.id) + '">' +
-        (x.foto ? '<img class="vc-photo" src="' + esc(x.foto) + '" alt="">' : '') + '<span class="vc-name">' + esc(x.nama) + demoChip(x) + '</span><span class="muted small">' + esc(vehicleDesc(x)) + '</span>' +
-        (x.id === v.id ? '<span class="vc-sel">' + icon('check') + tr('Dipilih') + '</span>' : '<span class="small muted">' + (n ? n + tr(' perlu perhatian') : tr('Tidak ada yang mendesak')) + '</span>') + '</button>';
-    }).join('') + '<a class="vcard add" href="#/kendaraan/baru">' + icon('plus') + tr('Tambah motor') + '</a></div>';
-    h += '</div><div class="home-r"><div>';
+    h += '<div class="home-kolom">';
 
     h += '<section class="section" id="perhatian"><div class="section-head"><h2>' + tr('Perlu perhatian') + '</h2><a class="small" href="#/jadwal">' + tr('Semua jadwal') + '</a></div>';
     if (perhatian.length) h += '<div class="list">' + perhatian.map((x) => scheduleRow(x)).join('') + '</div>';
     else if (all.length) h += '<div class="note">' + icon('check') + '<span>' + tr('Tidak ada servis yang sudah lewat atau segera jatuh tempo untuk ') + esc(v.nama) + '.</span></div>';
     else h += '<div class="note">' + icon('info') + '<div>' + tr('Belum ada jadwal perawatan untuk motor ini.') + '<div class="btn-row"><a class="btn small" href="#/jadwal">' + icon('plus') + tr('Atur jadwal') + '</a></div></div></div>';
     if (otherAttention.length) {
-      h += '<p class="small muted" style="margin-top:8px">' + tr('Motor lain: ') + otherAttention.length + tr(' servis perlu perhatian. Ketuk kartu motornya untuk berpindah.') + '</p>';
+      h += '<p class="small muted" style="margin-top:8px">' + tr('Motor lain: ') + otherAttention.length + tr(' servis perlu perhatian. Pilih namanya di atas untuk berpindah.') + '</p>';
     }
-    h += '</section></div><div>';
+    h += '</section>';
 
     if (terdekat.length) h += '<section class="section"><h2>' + tr('Jadwal terdekat') + '</h2><div class="list">' + terdekat.map((x) => scheduleRow(x)).join('') + '</div></section>';
     if (perlu.length) h += '<section class="section"><h2>' + tr('Perlu dijadwalkan') + '</h2><p class="muted small" style="margin:-4px 0 10px">' + tr('Isi kapan terakhir diservis agar MotoPit bisa menghitung jadwal berikutnya.') + '</p><div class="list">' + perlu.map((x) => scheduleRow(x)).join('') + '</div></section>';
 
-    h += '<section class="section">' + notifSummary() + '</section>';
-    h += '</div></div></div>';
+    h += '</div><div class="home-kaki">' + syncStrip() + notifSummary() + '</div></div>';
     return h;
   }
 
@@ -1013,14 +1143,16 @@
       '<div class="grid-2"><div class="field"><label for="' + prefix + 'merek">' + tr('Merek ') + '<span class="opt">' + tr('(opsional)') + '</span></label><input type="text" id="' + prefix + 'merek" name="merek" data-bind="vf:merek" value="' + esc(f.merek) + '" maxlength="30"></div>' +
       '<div class="field"><label for="' + prefix + 'model">Model <span class="opt">' + tr('(opsional)') + '</span></label><input type="text" id="' + prefix + 'model" name="model" data-bind="vf:model" value="' + esc(f.model) + '" maxlength="40"></div></div>' +
       '<div id="foto-block">' + photoBlock(f) + '</div></div><div class="form panel">' +
+      '<div class="field"><div class="stage mini" data-jenis="isian"><div class="stage-bike" role="img" aria-label="' + tr('Pratinjau 3D motor') + '">' + icon('moto').replace('<svg', '<svg class="stage-datar"') + '</div></div><div class="field" id="bentuk-field"' + (f.jenis !== 'matic' ? ' hidden' : '') + ' style="margin-bottom:14px"><div class="lbl">' + tr('Bentuk 3D') + '</div><div class="choices" role="radiogroup" aria-label="' + tr('Bentuk 3D') + '">' +
+        [['aerox', tr('Skutik sport')], ['matic', tr('Skutik standar')]].map((o) => '<label class="choice"><input type="radio" name="bentuk" data-bind="vf:bentuk" value="' + o[0] + '"' + (bentuk3D(f) === o[0] ? ' checked' : '') + '><span>' + icon('check') + o[1] + '</span></label>').join('') + '</div></div><div class="lbl">' + tr('Warna motor') + '</div><div class="cats" role="radiogroup" aria-label="' + tr('Warna motor') + '">' + swatches(catMotor(f), true) + '</div><p class="hint">' + tr('Gambar 3D adalah ilustrasi menurut jenis dan warna, bukan tiruan persis model Anda.') + '</p></div>' +
       '<div class="grid-2"><div class="field"><label for="' + prefix + 'tahun">' + tr('Tahun ') + '<span class="opt">' + tr('(opsional)') + '</span></label><input type="number" inputmode="numeric" id="' + prefix + 'tahun" name="tahun" data-bind="vf:tahun" min="1950" max="' + (new Date().getFullYear() + 1) + '" value="' + esc(f.tahun) + '"></div>' +
       '<div class="field"><label for="' + prefix + 'tgl">' + tr('Tanggal beli ') + '<span class="opt">' + tr('(opsional)') + '</span></label><input type="date" id="' + prefix + 'tgl" name="tglBeli" data-bind="vf:tglBeli" max="' + L.todayISO() + '" value="' + esc(f.tglBeli) + '"></div></div>' +
-      '<div class="field"><label for="' + prefix + 'plat">' + tr('Nomor polisi ') + '<span class="opt">' + tr('(opsional)') + '</span></label><input type="text" id="' + prefix + 'plat" name="plat" data-bind="vf:plat" value="' + esc(f.plat) + '" maxlength="14" autocomplete="off" style="text-transform:uppercase"><p class="hint">' + tr('Hanya disimpan di perangkat ini.') + '</p></div>' +
+      '<div class="field"><label for="' + prefix + 'plat">' + tr('Nomor polisi ') + '<span class="opt">' + tr('(opsional)') + '</span></label><input type="text" id="' + prefix + 'plat" name="plat" data-bind="vf:plat" value="' + esc(f.plat) + '" maxlength="14" autocomplete="off" style="text-transform:uppercase"><p class="hint">' + (syncOn() ? tr('Ikut tersalin ke akun sinkronisasi Anda.') : tr('Hanya disimpan di perangkat ini.')) + '</p></div>' +
       '<div class="field"><div class="lbl">' + tr('Memakai radiator? ') + info('radiator') + '</div>' + ch('radiator', [['ya', tr('Ya')], ['tidak', tr('Tidak')], ['tidaktahu', tr('Tidak tahu')]]) + '</div></div></div>';
   }
 
   function blankVehicleForm() {
-    return { key: 'new', id: null, step: 1, nama: '', jenis: 'matic', merek: '', model: '', tahun: '', tglBeli: '', plat: '', radiator: 'tidaktahu', odo: '', types: null, mulai: 'sekarang', foto: '', fotoSumber: null };
+    return { key: 'new', id: null, step: 1, nama: '', jenis: 'matic', merek: '', model: '', tahun: '', tglBeli: '', plat: '', warna: '#B3163F', bentuk: '', radiator: 'tidaktahu', odo: '', types: null, mulai: 'sekarang', foto: '', fotoSumber: null };
   }
 
   function pageVehicleNew() {
@@ -1062,7 +1194,7 @@
     const v = vehicleById(id);
     if (!v) return '<div class="state-block"><h1>' + tr('Motor tidak ditemukan') + '</h1><a class="btn primary" href="#/kendaraan">' + tr('Ke daftar kendaraan') + '</a></div>';
     if (!ui.vf || ui.vf.key !== 'edit:' + id) {
-      ui.vf = { key: 'edit:' + id, id, nama: v.nama, jenis: v.jenis, merek: v.merek || '', model: v.model || '', tahun: v.tahun || '', tglBeli: v.tglBeli || '', plat: v.plat || '', radiator: v.radiator || 'tidaktahu', foto: v.foto || '', fotoSumber: v.fotoSumber || null };
+      ui.vf = { key: 'edit:' + id, id, nama: v.nama, jenis: v.jenis, merek: v.merek || '', model: v.model || '', tahun: v.tahun || '', tglBeli: v.tglBeli || '', plat: v.plat || '', warna: catMotor(v), bentuk: v.bentuk || '', radiator: v.radiator || 'tidaktahu', foto: v.foto || '', fotoSumber: v.fotoSumber || null };
       ui.photo = { status: 'idle' };
     }
     return '<div class="page-head"><div><a class="btn small ghost" href="#/kendaraan" style="margin-left:-10px">' + icon('back') + tr('Kendaraan') + '</a><h1 style="margin-top:6px">' + tr('Ubah ') + esc(v.nama) + demoChip(v) + '</h1></div></div>' +
@@ -1138,7 +1270,7 @@
       (hasDemo() ? '<button type="button" class="btn" data-action="clear-demo">' + icon('trash') + tr('Hapus data contoh') + '</button>' : '<button type="button" class="btn" data-action="load-demo">' + icon('book') + tr('Tambahkan data contoh') + '</button>') +
       '<button type="button" class="btn danger" data-action="wipe">' + icon('trash') + tr('Hapus semua data') + '</button></div></section>';
 
-    h += '<section class="section"><h2>' + tr('Tentang') + '</h2><p class="muted">' + tr('MotoPit 1.4. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.') + '</p>' +
+    h += '<section class="section"><h2>' + tr('Tentang') + '</h2><p class="muted">' + tr('MotoPit 1.5. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.') + '</p>' +
       '<p style="margin-top:10px"><a href="#/edukasi">' + tr('Panduan perawatan dan istilah') + '</a><br><a href="#/tentang">' + tr('Lihat halaman perkenalan') + '</a></p></section></div></div>';
     return h;
   }
@@ -1149,8 +1281,11 @@
   function afterRender(route) {
     if (route.parts[0] === 'kendaraan' && ui.vf && $('#foto-block') && !ui.vf.foto && ui.photo && ui.photo.status === 'idle') schedulePhotoSearch();
     if (route.parts[0] === 'jadwal' && route.parts[1]) syncDasar();
-    const sel = $('.vpicker [aria-pressed="true"]');
+    const sel = $('.stage-tabs [aria-pressed="true"]');
     if (sel) sel.parentElement.scrollLeft = Math.max(0, sel.offsetLeft - sel.parentElement.offsetLeft - 8);
+    if (!route.parts[0] && !ui.landing) { const v = activeVehicle(); show3D(homeStageData(v, schedulesWithStatus(v.id).sort(byUrgency)), v.id); }
+    else if (ui.vf && $('.stage')) show3DForm();
+    else if (!ui.landing) show3D();
     if (location.hash.includes('#pengingat')) { const el = $('#pengingat'); if (el) el.scrollIntoView(); }
   }
   function syncDasar() {
@@ -1189,6 +1324,10 @@
       case 'load-demo': loadDemo(); break;
       case 'clear-demo': clearDemo(); break;
       case 'select-vehicle': selectVehicle(id); break;
+      case 'set-warna': setWarna(el.dataset.w); { const i = $('.stage-btn i'); if (i) i.style.setProperty('--c', el.dataset.w); } break;
+      case 'buka-warna': { const p = $('#stage-warna'); p.hidden = !p.hidden; el.setAttribute('aria-expanded', String(!p.hidden)); break; }
+      case 'putar': if (d3.mesin) d3.mesin.putar(Number(el.dataset.d)); break;
+      case 'copy-link': copyLink(); break;
       case 'pick-vehicle': openVehiclePicker(); break;
       case 'odometer': openOdometer(id); break;
       case 'add-schedule': openAddSchedule(); break;
@@ -1355,6 +1494,7 @@
     if (!ui[obj]) return;
     ui[obj][key] = t.value;
     persistDraft(obj);
+    if (obj === 'vf' && ['jenis', 'bentuk', 'merek', 'model', 'warna', 'plat'].includes(key)) show3DForm();
   }
   function persistDraft(obj) {
     if (obj === 'sf') saveServiceDraft();
@@ -1392,7 +1532,8 @@
     if (commit((st) => { st.settings.motorAktif = id; })) {
       closeSheet();
       render();
-      toast(tr('Motor dipilih: ') + vehicleById(id).nama + '.');
+      if (!parseRoute().parts[0]) { const b = $('.stage-tabs [aria-pressed="true"]'); if (b) b.focus({ preventScroll: true }); }
+      else toast(tr('Motor dipilih: ') + vehicleById(id).nama + '.');
     }
   }
 
@@ -1448,6 +1589,7 @@
     if (!snap) return;
     closeSheet();
     render();
+    if (d3.mesin && $('.stage')) d3.mesin.gas(koreksi ? -3 : 5);
     toast((koreksi ? tr('Odometer dikoreksi ke ') : tr('Odometer diperbarui ke ')) + dist(km) + '.', { undo: () => restore(snap, tr('Odometer dikembalikan ke ') + dist(v.odometer) + '.') });
     checkNotifications();
   }
@@ -1544,7 +1686,7 @@
       const v = {
         id: L.uid(), nama: f.nama.trim(), merek: f.merek.trim(), model: f.model.trim(), tahun: f.tahun ? Number(f.tahun) : null,
         plat: f.plat.trim().toUpperCase(), tglBeli: f.tglBeli || null, odometer: toKm(f.odo), odometerAt: L.todayISO(),
-        jenis: f.jenis, radiator: f.radiator, foto: f.foto || '', fotoSumber: f.foto ? f.fotoSumber : null, isDemo: false, createdAt: L.todayISO()
+        jenis: f.jenis, warna: catMotor(f), bentuk: f.bentuk || '', radiator: f.radiator, foto: f.foto || '', fotoSumber: f.foto ? f.fotoSumber : null, isDemo: false, createdAt: L.todayISO()
       };
       const schs = (f.types || []).map((tid) => newSchedule(v, tid, null, f.mulai === 'sekarang'));
       const ok = commit((st) => {
@@ -1558,7 +1700,7 @@
       L.drafts.clear('vehicle');
       ui.vf = null;
       ui.restoredDraft = false;
-      go('#/jadwal');
+      go('#/');
       toast(v.nama + tr(' ditambahkan dengan ') + schs.length + tr(' jadwal. Sesuaikan intervalnya dengan buku manual.'));
       return;
     }
@@ -1571,7 +1713,7 @@
     if (!validateVehicleBasics(form, f)) return focusFirstError(form);
     const snap = commit((st) => {
       const v = st.vehicles.find((x) => x.id === f.id);
-      Object.assign(v, { nama: f.nama.trim(), jenis: f.jenis, merek: f.merek.trim(), model: f.model.trim(), tahun: f.tahun ? Number(f.tahun) : null, tglBeli: f.tglBeli || null, plat: String(f.plat || '').trim().toUpperCase(), radiator: f.radiator, foto: f.foto || '', fotoSumber: f.foto ? f.fotoSumber : null });
+      Object.assign(v, { nama: f.nama.trim(), jenis: f.jenis, merek: f.merek.trim(), model: f.model.trim(), tahun: f.tahun ? Number(f.tahun) : null, tglBeli: f.tglBeli || null, plat: String(f.plat || '').trim().toUpperCase(), warna: catMotor(f), bentuk: f.bentuk || '', radiator: f.radiator, foto: f.foto || '', fotoSumber: f.foto ? f.fotoSumber : null });
     });
     if (!snap) return;
     ui.vf = null;

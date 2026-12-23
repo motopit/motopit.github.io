@@ -18,16 +18,16 @@
   const reel = '0123456789'.split('').map((x) => '<b>' + x + '</b>').join('');
   const digits = (km) => String(km).padStart(6, '0').split('');
 
-  function demoRows(km, icon) {
+  function demoRows(km) {
     const st = demoState(km);
     return st.schedules.map((s) => {
-      const r = L.scheduleStatus(st, s), m = L.STATUS[r.status];
-      const teks = tr(r.sisaKm >= 0 ? '{n} km lagi' : '{n} km melewati batas').replace('{n}', L.fmtNum(Math.abs(r.sisaKm)));
-      return '<li><div><strong>' + typeName(s.id) + '</strong><span>' + teks + '</span></div>' +
-        '<span class="status ' + m.kelas + '">' + icon(m.ikon) + m.label + '</span>' +
-        '<div class="bar ' + m.kelas + '"><i style="transform:scaleX(' + r.progres.toFixed(3) + ')"></i></div></li>';
-    }).join('');
+      const r = L.scheduleStatus(st, s);
+      return { id: s.id, nama: typeName(s.id), status: r.status, kelas: L.STATUS[r.status].kelas, progres: r.progres, teks: tr(r.sisaKm >= 0 ? '{n} km lagi' : '{n} km melewati batas').replace('{n}', L.fmtNum(Math.abs(r.sisaKm))) };
+    });
   }
+  // Motor contoh yang bisa diganti pengunjung.
+  const CONTOH = { matic: '#B3163F', bebek: '#F2B01E', sport: '#1F6FE0' };
+  let jenis = 'matic';
 
   function topbar(c) {
     const lang = ['id', 'en'].map((l) => '<label class="lp-lang"><input type="radio" name="bahasa" data-lang-pick value="' + l + '"' + (I.get() === l ? ' checked' : '') + '><span lang="' + l + '" title="' + (l === 'id' ? 'Bahasa Indonesia' : 'English') + '">' + l.toUpperCase() + '</span></label>').join('');
@@ -56,15 +56,17 @@
 
     return '<div class="lp">' +
       // ---------- Pembuka ----------
-      '<section class="lp-hero"><div class="lp-in"><div class="lp-say"><h1>' + tr('Catat servis motor, tahu kapan servis berikutnya.') + '</h1>' +
+      '<section class="lp-hero stage" data-jenis="perkenalan"><div class="lp-in"><div class="lp-say"><h1>' + tr('Catat servis motor, tahu kapan servis berikutnya.') + '</h1>' +
       '<p>' + tr('Simpan riwayat, biaya, dan odometer semua motor Anda. MotoPit menghitung mana yang sudah lewat, segera, atau masih aman.') + '</p>' +
       '<div class="btn-row">' + cta(c) + '</div>' +
       '<p class="lp-small">' + tr('Langsung dipakai tanpa akun. Data tersimpan di perangkat Anda.') + '</p></div>' +
-      '<div class="lp-demo"><div class="lp-demo-head"><strong>' + tr('Coba geser odometernya') + '</strong>' + chip + '</div>' +
+      '<div class="lp-motor"><div class="stage-bike" role="img" aria-label="' + tr('Ilustrasi 3D motor dengan tanda jadwal servis') + '">' + icon('moto').replace('<svg', '<svg class="stage-datar"') + c.petunjuk() + '</div>' +
+      '<div class="lp-geser"><div class="lp-demo-head"><strong>' + tr('Coba geser odometernya') + ' ' + chip + '</strong><div class="lp-jenis" role="group" aria-label="' + tr('Jenis motor') + '">' +
+      [['matic', tr('Matic')], ['bebek', tr('Bebek')], ['sport', tr('Sport')]].map((j) => '<button type="button" class="stage-btn" data-lp-jenis="' + j[0] + '" aria-pressed="' + (j[0] === jenis) + '">' + j[1] + '</button>').join('') + '</div></div>' +
       '<div class="odo" id="lp-odo" aria-hidden="true">' + digits(DEMO.awal).map((d, i) => '<span class="d' + (i === 0 ? ' lead' : '') + '"><span class="win"><span class="reel" style="--n:' + d + '">' + reel + '</span></span></span>').join('') + '<span class="unit">km</span></div>' +
       '<input type="range" id="lp-range" min="' + DEMO.min + '" max="' + DEMO.max + '" step="50" value="' + DEMO.awal + '" aria-label="' + tr('Odometer contoh') + '">' +
-      '<ul id="lp-rows">' + demoRows(DEMO.awal, icon) + '</ul>' +
-      '<p class="lp-small">' + tr('Angka contoh, bukan anjuran pabrikan.') + '</p></div></div></section>' +
+      '<p class="lp-small">' + tr('Angka contoh, bukan anjuran pabrikan.') + '</p></div></div></div>' +
+      '<div class="spots" aria-hidden="true">' + demoRows(DEMO.awal).map((r) => '<div class="spot ' + r.kelas + '" data-part="' + r.id + '" data-big="1"><i></i><span><b>' + r.nama + '</b><small>' + r.teks + '</small></span></div>').join('') + '</div></section>' +
 
       // ---------- Fitur ----------
       '<section class="lp-sec" id="lp-fitur"><div class="lp-in lp-pair"><div class="lp-text"><h2>' + tr('Nota servis tidak perlu dicari lagi') + '</h2>' +
@@ -76,7 +78,7 @@
 
       (c.sync ? '<section class="lp-sec lp-alt"><div class="lp-in lp-pair flip"><div class="lp-text"><h2>' + tr('Dicatat di HP, terbuka di laptop') + '</h2>' +
         '<p>' + tr('Aktifkan sinkronisasi bila Anda memakai lebih dari satu perangkat. Masuk dengan email yang sama, lalu motor, jadwal, dan riwayat ikut tersalin.') + '</p><ul class="lp-list">' +
-        li(tr('Opsional: tanpa akun pun MotoPit berfungsi penuh di satu perangkat.')) + li(tr('Tetap bisa mencatat saat offline; perubahan dikirim setelah tersambung lagi.')) + '</ul></div>' +
+        li(tr('Opsional: tanpa akun pun MotoPit berfungsi penuh di satu perangkat.')) + li(tr('Tetap bisa mencatat saat offline; perubahan dikirim setelah tersambung lagi.')) + '</ul><div class="btn-row" style="margin-top:22px"><a class="btn" href="#/sinkron">' + icon('phone') + tr('Lihat cara sinkron') + '</a></div></div>' +
         '<div class="lp-devices" aria-hidden="true"><div class="lp-laptop"><div><i></i><i></i><i></i><i></i><i></i></div><div><b class="num">' + L.fmtNum(DEMO.awal) + ' km</b><u></u><u></u><u></u></div></div><div class="lp-phone"><b class="num">' + L.fmtNum(DEMO.awal) + ' km</b><u></u><u></u><u></u></div></div></div></section>' : '') +
 
       '<section class="lp-sec"><div class="lp-in"><h2>' + tr('Dibuat untuk dipakai setiap hari') + '</h2><div class="lp-facts">' +
@@ -108,32 +110,31 @@
 
       // ---------- Penutup ----------
       '<section class="lp-end"><div class="lp-in"><img src="' + c.logoFull + '" alt="' + tr('Logo MotoPit') + '" width="120" height="120" loading="lazy"><div><h2>' + tr('Mulai dari angka odometer hari ini') + '</h2><div class="btn-row">' + cta(c) + '</div></div></div></section>' +
-      '<footer class="lp-foot"><div class="lp-in"><span>MotoPit 1.4</span><a href="#/edukasi">' + tr('Panduan perawatan') + '</a><a href="#/pengaturan">' + tr('Pengaturan') + '</a></div></footer></div>';
+      '<footer class="lp-foot"><div class="lp-in"><span>MotoPit 1.5</span><a href="#/edukasi">' + tr('Panduan perawatan') + '</a><a href="#/pengaturan">' + tr('Pengaturan') + '</a></div></footer></div>';
   }
 
   function mount(c) {
     const range = document.getElementById('lp-range');
     if (!range) return;
     const reels = Array.from(document.querySelectorAll('#lp-odo .reel'));
-    const rows = document.getElementById('lp-rows');
+    const tanda = Array.from(document.querySelectorAll('.lp-hero .spot'));
+    const pilih = Array.from(document.querySelectorAll('[data-lp-jenis]'));
+    let dulu = Number(range.value);
     const show = () => {
-      const km = Number(range.value);
+      const km = Number(range.value), rows = demoRows(km);
       digits(km).forEach((d, i) => reels[i].style.setProperty('--n', d));
       range.style.setProperty('--isi', (km - DEMO.min) / (DEMO.max - DEMO.min) * 100 + '%');
-      range.setAttribute('aria-valuetext', L.fmtNum(km) + ' km');
-      // Perbarui di tempat supaya batang bergerak halus.
-      const tmp = document.createElement('ul');
-      tmp.innerHTML = demoRows(km, c.icon);
-      Array.from(rows.children).forEach((li, i) => {
-        const n = tmp.children[i];
-        li.children[0].lastChild.textContent = n.children[0].lastChild.textContent;
-        if (li.children[1].className !== n.children[1].className) li.replaceChild(n.children[1], li.children[1]);
-        const bar = n.lastElementChild;
-        li.lastElementChild.className = bar.className;
-        li.lastElementChild.firstChild.style.transform = bar.firstChild.style.transform;
+      range.setAttribute('aria-valuetext', L.fmtNum(km) + ' km. ' + rows.map((r) => r.nama + ': ' + r.teks).join(', '));
+      rows.forEach((r, i) => {
+        ['st-lewat', 'st-segera', 'st-aman'].forEach((k) => tanda[i].classList.toggle(k, k === r.kelas));
+        tanda[i].querySelector('small').textContent = r.teks;
       });
+      c.show3D({ jenis: jenis === 'matic' ? 'aerox' : jenis, warna: CONTOH[jenis], plat: '', seg: rows.map((r) => ({ c: c.warnaStatus[r.status], p: Math.max(0.04, Math.min(1, r.progres)) })) }, 'contoh:' + jenis);
+      if (km !== dulu) c.gas((km - dulu) / 60);
+      dulu = km;
     };
     range.addEventListener('input', show);
+    pilih.forEach((b) => b.addEventListener('click', () => { jenis = b.dataset.lpJenis; pilih.forEach((x) => x.setAttribute('aria-pressed', String(x === b))); show(); }));
     show();
   }
 

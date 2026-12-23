@@ -98,6 +98,8 @@
       const state = Object.assign(base, data);
       state.settings = Object.assign(emptyState().settings, data.settings || {});
       ['vehicles', 'odometerLogs', 'schedules', 'services'].forEach((k) => { if (!Array.isArray(state[k])) state[k] = []; });
+      // Data contoh dari versi lama disamakan dengan bentuk 3D-nya; motor milik pengguna tidak disentuh.
+      state.vehicles.forEach((v) => { if (v && v.isDemo && v.merek === 'Honda' && v.model === 'Vario 125') Object.assign(v, { merek: 'Yamaha', model: 'Aerox 155', tahun: 2022 }); });
       return { state, error: null };
     } catch (e) {
       let raw = null;

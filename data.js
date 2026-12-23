@@ -151,8 +151,8 @@
   // ---------- Data contoh (simulasi) ----------
   function makeDemo(uid, todayISO, addDays) {
     const d = (n) => addDays(todayISO, n);
-    const v1 = { id: uid(), nama: 'Matic Harian', merek: 'Honda', model: 'Vario 125', tahun: 2021, plat: 'AB 1234 XY', tglBeli: d(-1400), odometer: 28650, odometerAt: d(-3), jenis: 'matic', radiator: 'ya', isDemo: true, createdAt: d(-120) };
-    const v2 = { id: uid(), nama: 'Motor Touring', merek: 'Yamaha', model: 'Vixion', tahun: 2018, plat: '', tglBeli: d(-2500), odometer: 51210, odometerAt: d(-26), jenis: 'sport', radiator: 'ya', isDemo: true, createdAt: d(-120) };
+    const v1 = { id: uid(), nama: 'Matic Harian', merek: 'Yamaha', model: 'Aerox 155', tahun: 2022, plat: 'AB 1234 XY', tglBeli: d(-1400), odometer: 28650, odometerAt: d(-3), jenis: 'matic', warna: '#B3163F', radiator: 'ya', isDemo: true, createdAt: d(-120) };
+    const v2 = { id: uid(), nama: 'Motor Touring', merek: 'Yamaha', model: 'Vixion', tahun: 2018, plat: '', tglBeli: d(-2500), odometer: 51210, odometerAt: d(-26), jenis: 'sport', warna: '#1F6FE0', radiator: 'ya', isDemo: true, createdAt: d(-120) };
 
     const sch = (v, typeId, last, extra) => {
       const t = TYPES.find((x) => x.id === typeId);
