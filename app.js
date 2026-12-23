@@ -58,6 +58,7 @@
     book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
     shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/>',
     phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
     expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
     shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
@@ -463,7 +464,7 @@
   }
   /** Halaman perkenalan tampil untuk pengunjung baru, dan di #/tentang untuk siapa pun. */
   const isLanding = (parts) => !loadError && (parts[0] === 'tentang' || (!parts[0] && !state.vehicles.length));
-  const landingCtx = () => ({ icon, logo: LOGO, logoFull: LOGO_FULL, sync: !!sync, hasVehicles: state.vehicles.length > 0, fullBtn: fullBtn(), show3D, gas: (m) => { if (d3.mesin) d3.mesin.gas(m); }, petunjuk: petunjukPutar, warnaStatus: WARNA_STATUS });
+  const landingCtx = () => ({ icon, logo: LOGO, logoFull: LOGO_FULL, sync: !!sync, hasVehicles: state.vehicles.length > 0, fullBtn: quickBtns() + fullBtn(), show3D, gas: (m) => { if (d3.mesin) d3.mesin.gas(m); }, petunjuk: petunjukPutar, warnaStatus: WARNA_STATUS });
   /** Tombol layar penuh; tidak tampil di browser yang tidak mendukungnya. */
   function fullBtn() {
     if (!document.fullscreenEnabled) return '';
@@ -550,7 +551,25 @@
       (v ? '<span class="top-odo num" aria-hidden="true">' + dist(v.odometer) + '</span>' : '') + '<div class="spacer"></div>' +
       (v ? '<button type="button" class="btn small ghost" data-action="pick-vehicle" aria-label="' + tr('Ganti motor. Motor dipilih: ') + esc(v.nama) + '">' + icon('moto') + '<span>' + esc(v.nama) + '</span>' + icon('down') + '</button>' : '') +
       (v ? '<a class="btn small ghost" href="#/" aria-label="' + (n ? n + tr(' servis perlu perhatian') : tr('Tidak ada servis yang perlu perhatian')) + '">' + icon('bell') + '<span class="num">' + n + '</span></a>' : '') +
-      fullBtn();
+      quickBtns() + fullBtn();
+  }
+  /** Tombol cepat tema dan bahasa di bilah atas. Ikon menunjukkan tema yang akan dipakai bila ditekan. */
+  const isDark = () => {
+    const t = state ? state.settings.tema : 'sistem';
+    return t === 'gelap' || (t === 'sistem' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  };
+  const themeLabel = () => isDark() ? tr('Ganti ke mode terang') : tr('Ganti ke mode gelap');
+  function quickBtns() {
+    const lang = [['id', 'Bahasa Indonesia'], ['en', 'English']].map(([k, t]) => '<label class="lp-lang" title="' + t + '"><input type="radio" name="bahasa-cepat" data-lang-pick aria-label="' + t + '" value="' + k + '"' + (I.get() === k ? ' checked' : '') + '><span lang="' + k + '" aria-hidden="true">' + k.toUpperCase() + '</span></label>').join('');
+    return '<button type="button" class="btn small ghost tema-btn" data-action="ganti-tema" aria-label="' + themeLabel() + '" title="' + themeLabel() + '">' + icon(isDark() ? 'sun' : 'moon') + '</button>' +
+      '<div class="lp-langs" role="radiogroup" aria-label="' + tr('Bahasa') + '">' + lang + '</div>';
+  }
+  function toggleTheme() {
+    const val = isDark() ? 'terang' : 'gelap';
+    if (!commit((st) => { st.settings.tema = val; })) return;
+    const r = $('input[data-setting="tema"][value="' + val + '"]');   // halaman Pengaturan yang sedang terbuka ikut berubah
+    if (r) r.checked = true;
+    crossfade(applyTheme);
   }
 
   // ---------- Bahasa ----------
@@ -564,10 +583,27 @@
     const up = $('#to-top');
     if (up) up.setAttribute('aria-label', tr('Kembali ke atas'));
   }
+  /** Isian formulir yang belum disimpan dibawa melewati penggambaran ulang. */
+  function keepInputs() {
+    const isi = $$('#view form').flatMap((f) => $$('input[name], textarea[name], select[name]', f)
+      .filter((x) => x.type !== 'file' && !x.dataset.bind && (x.type === 'radio' || x.type === 'checkbox' ? x.checked !== x.defaultChecked : x.tagName === 'SELECT' || x.value !== x.defaultValue))
+      .map((x) => [f.dataset.form, x.name, x.type, x.value, x.checked]));
+    return () => {
+      isi.forEach(([form, name, type, value, checked]) => {
+        const x = $$('#view form[data-form="' + form + '"] [name="' + name + '"]').find((y) => type !== 'radio' || y.value === value);
+        if (!x) return;
+        if (type === 'radio' || type === 'checkbox') { if (type === 'checkbox' || checked) x.checked = checked; } else x.value = value;
+      });
+      if ($('#view input[name="dasar"]')) syncDasar();
+    };
+  }
   function setLanguage(val) {
+    const cepat = !!(document.activeElement && document.activeElement.closest('#topbar')), pulihkan = keepInputs();
     if (commit((st) => { st.settings.bahasa = val; I.set(val); I.localizeState(st, D.TYPE_NAMES); })) {
       ui.filters.jenis = 'all'; ui.filters.bengkel = 'all';
       render();
+      pulihkan();
+      if (cepat) { const el = $('#topbar [data-lang-pick]:checked'); if (el) el.focus({ preventScroll: true }); }
       toast(tr('Bahasa diubah.'));
     } else applyLang();
   }
@@ -576,13 +612,14 @@
 
   // ---------- Tema ----------
   function applyTheme() {
-    const t = state ? state.settings.tema : 'sistem';
-    const dark = t === 'gelap' || (t === 'sistem' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    const dark = isDark();
     document.documentElement.dataset.theme = dark ? 'gelap' : 'terang';
     document.documentElement.dataset.teks = (state && state.settings.ukuranTeks) || 'normal';
     document.documentElement.dataset.gerak = motionOK() ? 'ya' : 'tidak';
     const meta = $('meta[name="theme-color"]');
     if (meta) meta.content = dark ? '#141A33' : '#FFF7E8';
+    const btn = $('.tema-btn');
+    if (btn) { btn.innerHTML = icon(dark ? 'sun' : 'moon'); btn.title = themeLabel(); btn.setAttribute('aria-label', themeLabel()); }
   }
 
   // =====================================================================
@@ -1293,7 +1330,7 @@
       (hasDemo() ? '<button type="button" class="btn" data-action="clear-demo">' + icon('trash') + tr('Hapus data contoh') + '</button>' : '<button type="button" class="btn" data-action="load-demo">' + icon('book') + tr('Tambahkan data contoh') + '</button>') +
       '<button type="button" class="btn danger" data-action="wipe">' + icon('trash') + tr('Hapus semua data') + '</button></div></section>';
 
-    h += '<section class="section"><h2>' + tr('Tentang') + '</h2><p class="muted">' + tr('MotoPit 1.6. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.') + '</p>' +
+    h += '<section class="section"><h2>' + tr('Tentang') + '</h2><p class="muted">' + tr('MotoPit 1.7. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.') + '</p>' +
       '<p style="margin-top:10px"><a href="#/edukasi">' + tr('Panduan perawatan dan istilah') + '</a><br><a href="#/tentang">' + tr('Lihat halaman perkenalan') + '</a></p></section></div></div>';
     return h;
   }
@@ -1348,6 +1385,7 @@
       case 'load-demo': loadDemo(); break;
       case 'clear-demo': clearDemo(); break;
       case 'select-vehicle': selectVehicle(id); break;
+      case 'ganti-tema': toggleTheme(); break;
       case 'set-warna': setWarna(el.dataset.w); { const i = $('.stage-btn i'); if (i) i.style.setProperty('--c', el.dataset.w); } break;
       case 'buka-warna': { const p = $('#stage-warna'); p.hidden = !p.hidden; el.setAttribute('aria-expanded', String(!p.hidden)); break; }
       case 'putar': if (d3.mesin) d3.mesin.putar(Number(el.dataset.d)); break;

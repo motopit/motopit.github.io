@@ -751,7 +751,7 @@ details.disclosure[open] summary::after { transform: rotate(225deg) translate(-3
   .lp-pair.top { grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); }
 }
 @media (max-width: 560px) { .lp .btn-row > .btn { flex-basis: 100%; } }
-@media (max-width: 400px) {
+@media (max-width: 460px) {
   .lp-brand > span { display: none; }
   .lp-top .btn { padding: 0 12px; }
 }
@@ -1004,4 +1004,16 @@ h1, h2, h3 { overflow-wrap: break-word; }
   .dua .pit-dinding::before { width: 74%; }
   .dua .pit-dinding::after { width: 84%; bottom: 14%; height: 6%; }
   .dua .pit-ket { width: 62%; }
+}
+
+/* ---------- Tombol cepat tema dan bahasa (1.7) ---------- */
+.topbar .tema-btn { flex: none; width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+.topbar .tema-btn svg { width: 22px; height: 22px; }
+.topbar .lp-langs { flex: none; }
+@media (max-width: 599px) {
+  :root[data-mode="aplikasi"] .topbar { gap: 4px; }
+  :root[data-mode="aplikasi"] .topbar .top-odo { display: none; }
+  /* Di ponsel cukup satu tombol: bahasa yang bisa dituju */
+  :root[data-mode="aplikasi"] .topbar .lp-lang:has(input:checked) { display: none; }
+  :root[data-mode="aplikasi"] .topbar .lp-lang span { min-width: 42px; min-height: 41px; }
 }

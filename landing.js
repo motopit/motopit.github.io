@@ -30,11 +30,10 @@
   let jenis = 'matic';
 
   function topbar(c) {
-    const lang = ['id', 'en'].map((l) => '<label class="lp-lang"><input type="radio" name="bahasa" data-lang-pick value="' + l + '"' + (I.get() === l ? ' checked' : '') + '><span lang="' + l + '" title="' + (l === 'id' ? 'Bahasa Indonesia' : 'English') + '">' + l.toUpperCase() + '</span></label>').join('');
     const link = (id, t) => '<button type="button" data-action="jump" data-to="' + id + '">' + t + '</button>';
     return '<div class="lp-top"><a class="lp-brand" href="' + (c.hasVehicles ? '#/tentang' : '#/') + '">' + c.logo + '<span>Moto<span class="pit">Pit</span></span></a>' +
       '<div class="lp-links">' + link('lp-fitur', tr('Fitur')) + link('lp-cara', tr('Cara pakai')) + link('lp-data', tr('Keamanan data')) + link('lp-tanya', tr('Tanya jawab')) + '</div>' +
-      '<div class="lp-langs" role="radiogroup" aria-label="' + tr('Bahasa') + '">' + lang + '</div>' + c.fullBtn +
+      c.fullBtn +
       (c.hasVehicles ? '<a class="btn small primary" href="#/">' + tr('Buka aplikasi') + '</a>'
         : c.sync ? '<button type="button" class="btn small" data-action="sync-start">' + tr('Masuk') + '</button>' : '') + '</div>';
   }
@@ -110,7 +109,7 @@
 
       // ---------- Penutup ----------
       '<section class="lp-end"><div class="lp-in"><img src="' + c.logoFull + '" alt="' + tr('Logo MotoPit') + '" width="120" height="120" loading="lazy"><div><h2>' + tr('Mulai dari angka odometer hari ini') + '</h2><div class="btn-row">' + cta(c) + '</div></div></div></section>' +
-      '<footer class="lp-foot"><div class="lp-in"><span>MotoPit 1.6</span><a href="#/edukasi">' + tr('Panduan perawatan') + '</a><a href="#/pengaturan">' + tr('Pengaturan') + '</a></div></footer></div>';
+      '<footer class="lp-foot"><div class="lp-in"><span>MotoPit 1.7</span><a href="#/edukasi">' + tr('Panduan perawatan') + '</a><a href="#/pengaturan">' + tr('Pengaturan') + '</a></div></footer></div>';
   }
 
   function mount(c) {
