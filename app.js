@@ -18,8 +18,10 @@
     filters: { motor: 'all', jenis: 'all', dari: '', sampai: '', bengkel: 'all', q: '' },
     sf: null,   // form servis
     vf: null,   // form kendaraan
-    restoredDraft: false
+    restoredDraft: false,
+    scroll: {}  // posisi gulir terakhir per halaman
   };
+  const WIDE = window.matchMedia ? matchMedia('(min-width: 1100px)') : { matches: false };
 
   // ---------- Ikon (garis sederhana, 24×24) ----------
   const ICONS = {
@@ -57,6 +59,8 @@
     shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+    expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
     undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'
   };
   const icon = (n) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[n] || '') + '</svg>';
@@ -405,7 +409,7 @@
     (qs || '').split('&').filter(Boolean).forEach((kv) => { const [k, v] = kv.split('='); query[decodeURIComponent(k)] = decodeURIComponent(v || ''); });
     return { parts, query, key: h };
   }
-  const go = (hash) => { if (location.hash === hash) render(); else location.hash = hash; };
+  const go = (hash) => { if (location.hash === hash) render(); else { ui.maju = true; location.hash = hash; } };
 
   function navSection(parts) {
     const p = parts[0] || '';
@@ -415,6 +419,15 @@
     if (p === 'pengaturan') return 'pengaturan';
     return 'beranda';
   }
+  /** Halaman perkenalan tampil untuk pengunjung baru, dan di #/tentang untuk siapa pun. */
+  const isLanding = (parts) => !loadError && (parts[0] === 'tentang' || (!parts[0] && !state.vehicles.length));
+  const landingCtx = () => ({ icon, logo: LOGO, logoFull: LOGO_FULL, sync: !!sync, hasVehicles: state.vehicles.length > 0, fullBtn: fullBtn() });
+  /** Tombol layar penuh; tidak tampil di browser yang tidak mendukungnya. */
+  function fullBtn() {
+    if (!document.fullscreenEnabled) return '';
+    const on = !!document.fullscreenElement, t = on ? tr('Keluar dari layar penuh') : tr('Layar penuh');
+    return '<button type="button" class="icon-btn full-btn" data-action="fullscreen" aria-label="' + t + '" title="' + t + '">' + icon(on ? 'shrink' : 'expand') + '</button>';
+  }
 
   function render() {
     applyLang();
@@ -422,6 +435,8 @@
     const route = parseRoute();
     const changed = route.key !== ui.route;
     ui.route = route.key;
+    ui.landing = isLanding(route.parts);
+    document.documentElement.dataset.mode = ui.landing ? 'perkenalan' : 'aplikasi';
     renderNav(navSection(route.parts));
     renderTopbar();
     const view = $('#view');
@@ -432,7 +447,8 @@
     if (a !== 'kendaraan' || !(b === 'baru' || c === 'edit')) ui.vf = null;
     let html;
     try {
-      if (!a) html = state.vehicles.length ? pageHome() : pageOnboarding();
+      if (ui.landing) html = window.MCLanding.page(landingCtx());
+      else if (!a) html = pageHome();
       else if (a === 'jadwal' && b) html = pageScheduleDetail(b);
       else if (a === 'jadwal') html = pageSchedules();
       else if (a === 'edukasi') html = pageEducation(b);
@@ -454,7 +470,9 @@
     if (ui.memoryOnly) html = '<div class="note warn no-print" style="margin:8px 0 12px">' + icon('alert') + '<span>' + tr('Penyimpanan browser tidak tersedia di sini, jadi data hanya bertahan sampai halaman ditutup. Buka MotoPit di browser biasa agar data tersimpan.') + '</span></div>' + html;
     view.innerHTML = html;
     afterRender(route);
-    if (changed) { window.scrollTo(0, 0); view.focus({ preventScroll: true }); }
+    if (ui.landing) window.MCLanding.mount(landingCtx());
+    if (changed) { window.scrollTo(0, ui.backTo || 0); view.focus({ preventScroll: true }); }
+    ui.backTo = 0;
     motionAfterRender(route, changed);
   }
 
@@ -466,17 +484,29 @@
       ['kendaraan', '#/kendaraan', 'moto', tr('Kendaraan')],
       ['pengaturan', '#/pengaturan', 'settings', tr('Pengaturan')]
     ];
-    $('#nav').innerHTML = '<div class="nav-brand">' + LOGO + '<span>Moto<span class="pit">Pit</span></span></div>' + items.map((i) =>
-      '<a href="' + i[1] + '"' + (i[0] === active ? ' aria-current="page"' : '') + '>' + icon(i[2]) + '<span>' + i[3] + '</span></a>').join('');
+    const nav = $('#nav');
+    // Dibangun sekali per bahasa; setelah itu hanya penandanya yang bergeser, supaya perpindahan mulus.
+    if (nav.dataset.bahasa !== I.get()) {
+      nav.dataset.bahasa = I.get();
+      nav.innerHTML = '<div class="nav-brand">' + LOGO + '<span>Moto<span class="pit">Pit</span></span></div><div class="nav-items"><i class="nav-ind" aria-hidden="true"></i>' + items.map((i) =>
+        '<a href="' + i[1] + '" data-nav="' + i[0] + '">' + icon(i[2]) + '<span>' + i[3] + '</span></a>').join('') + '</div><a class="nav-about" href="#/tentang">' + tr('Tentang MotoPit') + '</a>';
+    }
+    $$('[data-nav]', nav).forEach((a, i) => {
+      const on = a.dataset.nav === active;
+      if (on) { a.setAttribute('aria-current', 'page'); $('.nav-ind', nav).style.setProperty('--i', i); } else a.removeAttribute('aria-current');
+      a.classList.remove('pop');
+    });
   }
 
   function renderTopbar() {
     const v = state && activeVehicle();
     const n = state ? attentionCount() : 0;
+    if (ui.landing) { $('#topbar').innerHTML = window.MCLanding.topbar(landingCtx()); return; }
     $('#topbar').innerHTML = '<div class="brand">' + LOGO + '<span class="brand-txt">Moto<span class="pit">Pit</span></span></div>' +
       (v ? '<span class="top-odo num" aria-hidden="true">' + dist(v.odometer) + '</span>' : '') + '<div class="spacer"></div>' +
       (v ? '<button type="button" class="btn small ghost" data-action="pick-vehicle" aria-label="' + tr('Ganti motor. Motor dipilih: ') + esc(v.nama) + '">' + icon('moto') + '<span>' + esc(v.nama) + '</span>' + icon('down') + '</button>' : '') +
-      (v ? '<a class="btn small ghost" href="#/" aria-label="' + (n ? n + tr(' servis perlu perhatian') : tr('Tidak ada servis yang perlu perhatian')) + '">' + icon('bell') + '<span class="num">' + n + '</span></a>' : '');
+      (v ? '<a class="btn small ghost" href="#/" aria-label="' + (n ? n + tr(' servis perlu perhatian') : tr('Tidak ada servis yang perlu perhatian')) + '">' + icon('bell') + '<span class="num">' + n + '</span></a>' : '') +
+      fullBtn();
   }
 
   // ---------- Bahasa ----------
@@ -508,7 +538,7 @@
     document.documentElement.dataset.teks = (state && state.settings.ukuranTeks) || 'normal';
     document.documentElement.dataset.gerak = motionOK() ? 'ya' : 'tidak';
     const meta = $('meta[name="theme-color"]');
-    if (meta) meta.content = dark ? '#141A33' : '#FFF4DF';
+    if (meta) meta.content = dark ? '#141A33' : '#FFF7E8';
   }
 
   // =====================================================================
@@ -526,21 +556,6 @@
 
   function pageNotFound() {
     return '<div class="state-block">' + icon('help').replace('<svg', '<svg class="big-ico"') + '<h1>' + tr('Halaman tidak ditemukan') + '</h1><p>' + tr('Alamat ini tidak ada di MotoPit. Gunakan menu untuk berpindah halaman.') + '</p><a class="btn primary" href="#/">' + tr('Ke Beranda') + '</a></div>';
-  }
-
-  // ---------- Onboarding ----------
-  function pageOnboarding() {
-    return '<div class="onb">' + langChoice() +
-      '<div class="dash"><img class="onb-logo" src="' + LOGO_FULL + '" alt="' + tr('Logo MotoPit') + '" width="140" height="140"><h1>' + tr('Catat servis motor, tahu kapan servis berikutnya.') + '</h1>' +
-      '<p>' + tr('MotoPit menyimpan riwayat servis dan menghitung jadwal dari odometer serta tanggal. Data tersimpan di perangkat ini, tanpa akun.') + '</p></div>' +
-      '<ul class="points">' +
-      '<li>' + icon('gauge') + '<span>' + tr('Masukkan odometer sesekali. MotoPit tidak terhubung ke motor, jadi angkanya Anda yang perbarui.') + '</span></li>' +
-      '<li>' + icon('calendar') + '<span>' + tr('Atur interval tiap perawatan sesuai buku manual atau saran bengkel Anda.') + '</span></li>' +
-      '<li>' + icon('bell') + '<span>' + tr('Lihat mana yang sudah lewat, segera, atau masih aman.') + '</span></li></ul>' +
-      '<div class="btn-row"><a class="btn primary" href="#/kendaraan/baru">' + icon('plus') + tr('Tambah motor') + '</a>' +
-      '<button type="button" class="btn" data-action="load-demo">' + icon('book') + tr('Mulai dengan contoh') + '</button></div>' +
-      (sync ? '<div class="note">' + icon('phone') + '<div>' + tr('Sudah pakai MotoPit di perangkat lain?') + '<div class="btn-row"><button type="button" class="btn small" data-action="sync-start">' + tr('Masuk untuk mengambil data') + '</button></div></div></div>' : '') +
-      '<p class="muted small">' + tr('Data contoh diberi label ') + '<span class="chip-demo">' + tr('Contoh') + '</span>' + tr(' dan bisa dihapus kapan saja dari Beranda atau Pengaturan.') + '</p></div>';
   }
 
   // ---------- Beranda ----------
@@ -571,7 +586,7 @@
     return '<a class="row" href="#/jadwal/' + x.s.id + '"><div class="main">' +
       '<div class="title">' + esc(x.s.nama) + demoChip(x.s) + '</div>' +
       '<div class="meta">' + (v ? esc(v.nama) + ': ' : '') + esc(dueText(x.r)) + '</div>' +
-      (x.r.status !== 'perlu' ? '<div class="bar ' + L.STATUS[x.r.status].kelas + '" aria-hidden="true"><i style="width:' + Math.round(x.r.progres * 100) + '%"></i></div>' : '') +
+      (x.r.status !== 'perlu' ? '<div class="bar ' + L.STATUS[x.r.status].kelas + '" aria-hidden="true"><i style="transform:scaleX(' + x.r.progres.toFixed(3) + ')"></i></div>' : '') +
       '</div><div class="end">' + statusChip(x.r.status) + '</div>' + icon('chev').replace('<svg', '<svg class="chev"') + '</a>';
   }
 
@@ -587,10 +602,10 @@
 
     let h = '';
     if (hasDemo()) {
-      h += '<div class="note no-print" style="margin:8px 0 16px">' + icon('info') + '<div>' + tr('Anda sedang melihat ') + '<strong>' + tr('data contoh') + '</strong>' + tr(' (simulasi), ditandai label ') + '<span class="chip-demo">' + tr('Contoh') + '</span>. ' +
-        '<div class="btn-row"><button type="button" class="btn small" data-action="clear-demo">' + icon('trash') + tr('Hapus data contoh') + '</button></div></div></div>';
+      h += '<div class="note strip no-print">' + icon('info') + '<span>' + tr('Anda sedang melihat ') + '<strong>' + tr('data contoh') + '</strong>' + tr(' (simulasi), ditandai label ') + '<span class="chip-demo">' + tr('Contoh') + '</span>.</span>' +
+        '<button type="button" class="btn small" data-action="clear-demo">' + icon('trash') + tr('Hapus data contoh') + '</button></div>';
     }
-    h += '<div class="home-grid"><div>';
+    h += '<h1 class="sr">' + tr('Beranda') + '</h1><div class="home' + (terdekat.length || perlu.length ? '' : ' ringkas') + '"><div class="home-l">';
     h += '<section class="dash" aria-labelledby="dash-name"><div class="dash-top"><div><div class="dash-name" id="dash-name">' + esc(v.nama) + demoChip(v) + '</div>' +
       '<div class="dash-sub">' + esc(vehicleDesc(v)) + (v.plat ? ' (' + esc(v.plat) + ')' : '') + '</div></div>' + (v.foto ? '<img class="dash-photo" src="' + esc(v.foto) + '" alt="' + tr('Foto ') + esc(v.nama) + '">' : '') + '</div>' +
       '<div class="label">' + icon('gauge').replace('<svg', '<svg width="18" height="18"') + tr('Odometer terakhir') + '</div>' + odoDigits(v.odometer) +
@@ -606,7 +621,7 @@
         (x.foto ? '<img class="vc-photo" src="' + esc(x.foto) + '" alt="">' : '') + '<span class="vc-name">' + esc(x.nama) + demoChip(x) + '</span><span class="muted small">' + esc(vehicleDesc(x)) + '</span>' +
         (x.id === v.id ? '<span class="vc-sel">' + icon('check') + tr('Dipilih') + '</span>' : '<span class="small muted">' + (n ? n + tr(' perlu perhatian') : tr('Tidak ada yang mendesak')) + '</span>') + '</button>';
     }).join('') + '<a class="vcard add" href="#/kendaraan/baru">' + icon('plus') + tr('Tambah motor') + '</a></div>';
-    h += '</div><div>';
+    h += '</div><div class="home-r"><div>';
 
     h += '<section class="section" id="perhatian"><div class="section-head"><h2>' + tr('Perlu perhatian') + '</h2><a class="small" href="#/jadwal">' + tr('Semua jadwal') + '</a></div>';
     if (perhatian.length) h += '<div class="list">' + perhatian.map((x) => scheduleRow(x)).join('') + '</div>';
@@ -615,13 +630,13 @@
     if (otherAttention.length) {
       h += '<p class="small muted" style="margin-top:8px">' + tr('Motor lain: ') + otherAttention.length + tr(' servis perlu perhatian. Ketuk kartu motornya untuk berpindah.') + '</p>';
     }
-    h += '</section>';
+    h += '</section></div><div>';
 
     if (terdekat.length) h += '<section class="section"><h2>' + tr('Jadwal terdekat') + '</h2><div class="list">' + terdekat.map((x) => scheduleRow(x)).join('') + '</div></section>';
     if (perlu.length) h += '<section class="section"><h2>' + tr('Perlu dijadwalkan') + '</h2><p class="muted small" style="margin:-4px 0 10px">' + tr('Isi kapan terakhir diservis agar MotoPit bisa menghitung jadwal berikutnya.') + '</p><div class="list">' + perlu.map((x) => scheduleRow(x)).join('') + '</div></section>';
 
     h += '<section class="section">' + notifSummary() + '</section>';
-    h += '</div></div>';
+    h += '</div></div></div>';
     return h;
   }
 
@@ -649,18 +664,18 @@
     let h = '<div class="page-head"><div><h1>' + tr('Jadwal perawatan') + '</h1><p>' + esc(v.nama) + ': odometer ' + dist(v.odometer) + '</p></div>' +
       '<button type="button" class="btn primary" data-action="add-schedule">' + icon('plus') + tr('Tambah perawatan') + '</button></div>';
     h += vehicleSwitcher(v.id);
-    h += '<div class="note" style="margin-bottom:16px">' + icon('book') + '<span>' + tr('Interval di sini adalah pengaturan Anda, bukan aturan untuk semua motor. Sesuaikan dengan buku manual motor atau saran bengkel. ') +
-      tr('Istilah: ') + term('interval', 'interval') + ', ' + term('ambang', tr('ambang pengingat')) + '. <a href="#/edukasi">' + tr('Panduan perawatan') + '</a></span></div>';
+    h += '<div class="split"><aside class="side">' + (all.length ? '<div class="dash mini">' + scheduleMeter(all) + '</div>' : '') + '<div class="note">' + icon('book') + '<span>' + tr('Interval di sini adalah pengaturan Anda, bukan aturan untuk semua motor. Sesuaikan dengan buku manual motor atau saran bengkel. ') +
+      tr('Istilah: ') + term('interval', 'interval') + ', ' + term('ambang', tr('ambang pengingat')) + '. <a href="#/edukasi">' + tr('Panduan perawatan') + '</a></span></div></aside><div class="split-main">';
     if (!all.length) {
       return h + '<div class="state-block">' + icon('calendar').replace('<svg', '<svg class="big-ico"') + '<h2>' + tr('Belum ada jadwal') + '</h2><p>' + tr('Pilih perawatan yang ingin Anda lacak, misalnya ganti oli mesin atau pemeriksaan rem.') + '</p>' +
-        '<button type="button" class="btn primary" data-action="add-schedule">' + icon('plus') + tr('Tambah perawatan') + '</button></div>';
+        '<button type="button" class="btn primary" data-action="add-schedule">' + icon('plus') + tr('Tambah perawatan') + '</button></div></div></div>';
     }
     const groups = [[tr('Perlu perhatian'), ['lewat', 'segera']], [tr('Perlu dijadwalkan'), ['perlu']], [tr('Aman'), ['aman']], [tr('Ditunda atau dimatikan'), ['tunda', 'mati']]];
     groups.forEach((g) => {
       const items = all.filter((x) => g[1].includes(x.r.status));
-      if (items.length) h += '<h2 class="group-label">' + g[0] + ' (' + items.length + ')</h2><div class="list">' + items.map((x) => scheduleRow(x)).join('') + '</div>';
+      if (items.length) h += '<h2 class="group-label">' + g[0] + ' (' + items.length + ')</h2><div class="list cols">' + items.map((x) => scheduleRow(x)).join('') + '</div>';
     });
-    return h;
+    return h + '</div></div>';
   }
 
   function emptyNoVehicle(title) {
@@ -711,13 +726,13 @@
 
     let h = '<div class="page-head"><div><a class="btn small ghost" href="#/jadwal" style="margin-left:-10px">' + icon('back') + tr('Jadwal') + '</a>' +
       '<h1 style="margin-top:6px">' + esc(s.nama) + demoChip(s) + '</h1><p>' + esc(v ? v.nama : '') + '</p></div>' + statusChip(r.status) + '</div>';
-    h += '<div class="note' + (r.status === 'lewat' ? ' err' : r.status === 'segera' ? ' warn' : '') + '" style="margin-bottom:12px">' + icon(L.STATUS[r.status].ikon) + '<span>' +
+    h += '<div class="split detail"><div class="side"><div class="note' + (r.status === 'lewat' ? ' err' : r.status === 'segera' ? ' warn' : '') + '">' + icon(L.STATUS[r.status].ikon) + '<span>' +
       (r.status === 'mati' ? tr('Pengingat untuk perawatan ini dimatikan. ') : r.status === 'tunda' ? tr('Pengingat ditunda sampai ') + L.fmtDate(s.tundaSampai) + '. ' : '') +
       esc(dueText(Object.assign({}, r, { status: r.statusAsli }))) + '</span></div>';
-    h += '<div class="btn-row no-print" style="margin-bottom:8px"><a class="btn primary" href="#/servis/baru?item=' + s.id + '">' + icon('check') + tr('Tandai selesai') + '</a>' +
-      '<button type="button" class="btn" data-action="snooze" data-id="' + s.id + '">' + icon('pause') + (s.tundaSampai && s.tundaSampai > L.todayISO() ? tr('Ubah penundaan') : tr('Tunda')) + '</button></div>';
+    h += '<div class="btn-row no-print"><a class="btn primary" href="#/servis/baru?item=' + s.id + '">' + icon('check') + tr('Tandai selesai') + '</a>' +
+      '<button type="button" class="btn" data-action="snooze" data-id="' + s.id + '">' + icon('pause') + (s.tundaSampai && s.tundaSampai > L.todayISO() ? tr('Ubah penundaan') : tr('Tunda')) + '</button></div></div>';
 
-    h += '<form class="form section" data-form="schedule" data-id="' + s.id + '" novalidate>';
+    h += '<form class="form split-main panel" data-form="schedule" data-id="' + s.id + '" novalidate>';
     h += '<div class="field"><label for="f-nama">' + tr('Nama perawatan') + '</label><input type="text" id="f-nama" name="nama" value="' + esc(s.nama) + '" maxlength="60" required></div>';
     h += '<div class="field" data-field="dasar"><div class="lbl">' + tr('Ingatkan berdasarkan ') + info('interval') + '</div><div class="choices" role="radiogroup" aria-label="' + tr('Dasar pengingat') + '">' +
       [['km', tr('Jarak tempuh')], ['waktu', tr('Waktu')], ['keduanya', tr('Keduanya (mana yang lebih dulu)')]].map((o) =>
@@ -739,9 +754,10 @@
     h += '<div class="field"><label for="f-cat">' + tr('Catatan dan rekomendasi ') + '<span class="opt">' + tr('(opsional)') + '</span></label><textarea id="f-cat" name="catatan" maxlength="600" placeholder="' + tr('Misal: saran bengkel pakai oli SAE 10W-30') + '">' + esc(s.catatan) + '</textarea></div>';
     h += '<div class="sticky-actions"><button class="btn primary block" type="submit">' + icon('check') + tr('Simpan perubahan') + '</button></div></form>';
 
-    if (t) h += '<section class="section"><details class="disclosure edu"><summary>' + icon('book').replace('<svg', '<svg width="20" height="20" style="margin-right:8px"') + tr('Tentang ') + esc(t.nama.toLowerCase()) + '</summary>' + eduBody(t) + '</details></section>';
-    h += '<section class="section"><button type="button" class="btn danger block" data-action="delete-schedule" data-id="' + s.id + '">' + icon('trash') + tr('Hapus jadwal ini') + '</button>' +
-      '<p class="small muted" style="margin-top:6px">' + tr('Catatan servis yang sudah ada tidak ikut terhapus.') + '</p></section>';
+    h += '<div class="side side-2">';
+    if (t) h += '<section><details class="disclosure edu"' + (WIDE.matches ? ' open' : '') + '><summary>' + icon('book').replace('<svg', '<svg width="20" height="20" style="margin-right:8px"') + tr('Tentang ') + esc(t.nama.toLowerCase()) + '</summary>' + eduBody(t) + '</details></section>';
+    h += '<section><button type="button" class="btn danger block" data-action="delete-schedule" data-id="' + s.id + '">' + icon('trash') + tr('Hapus jadwal ini') + '</button>' +
+      '<p class="small muted" style="margin-top:6px">' + tr('Catatan servis yang sudah ada tidak ikut terhapus.') + '</p></section></div></div>';
     return h;
   }
 
@@ -754,11 +770,11 @@
 
   function pageEducation(typeId) {
     const t = typeId && D.TYPES.find((x) => x.id === typeId);
-    if (t) return '<div class="page-head"><div><a class="btn small ghost" href="#/edukasi" style="margin-left:-10px">' + icon('back') + tr('Panduan') + '</a><h1 style="margin-top:6px">' + esc(t.nama) + '</h1></div></div><div class="edu">' + eduBody(t) + '</div>';
+    if (t) return '<div class="page-head"><div><a class="btn small ghost" href="#/edukasi" style="margin-left:-10px">' + icon('back') + tr('Panduan') + '</a><h1 style="margin-top:6px">' + esc(t.nama) + '</h1></div></div><div class="edu panel read">' + eduBody(t) + '</div>';
     return '<div class="page-head"><div><a class="btn small ghost" href="#/jadwal" style="margin-left:-10px">' + icon('back') + tr('Jadwal') + '</a><h1 style="margin-top:6px">' + tr('Panduan perawatan') + '</h1>' +
       '<p>' + tr('Penjelasan singkat dan umum. Rekomendasi khusus untuk motor Anda ada di buku manual atau dari bengkel.') + '</p></div></div>' +
-      '<div class="list">' + D.TYPES.map((x) => '<a class="row" href="#/edukasi/' + x.id + '"><div class="main"><div class="title">' + esc(x.nama) + '</div><div class="meta">' + esc(x.ringkas) + '</div></div>' + icon('chev').replace('<svg', '<svg class="chev"') + '</a>').join('') + '</div>' +
-      '<section class="section"><h2>' + tr('Istilah') + '</h2><div class="list">' + Object.keys(D.GLOSSARY).map((k) => '<div class="row" style="cursor:default"><div class="main"><div class="title">' + esc(D.GLOSSARY[k].judul) + '</div><div class="meta">' + esc(D.GLOSSARY[k].isi) + '</div></div></div>').join('') + '</div></section>';
+      '<div class="list cols">' + D.TYPES.map((x) => '<a class="row" href="#/edukasi/' + x.id + '"><div class="main"><div class="title">' + esc(x.nama) + '</div><div class="meta">' + esc(x.ringkas) + '</div></div>' + icon('chev').replace('<svg', '<svg class="chev"') + '</a>').join('') + '</div>' +
+      '<section class="section"><h2>' + tr('Istilah') + '</h2><div class="list cols">' + Object.keys(D.GLOSSARY).map((k) => '<div class="row" style="cursor:default"><div class="main"><div class="title">' + esc(D.GLOSSARY[k].judul) + '</div><div class="meta">' + esc(D.GLOSSARY[k].isi) + '</div></div></div>').join('') + '</div></section>';
   }
 
   // ---------- Riwayat ----------
@@ -794,22 +810,22 @@
       return h + '<div class="state-block">' + icon('history').replace('<svg', '<svg class="big-ico"') + '<h2>' + tr('Belum ada catatan servis') + '</h2><p>' + tr('Setiap servis yang Anda catat akan muncul di sini, lengkap dengan biaya dan bengkelnya.') + '</p>' +
         '<a class="btn primary" href="#/servis/baru">' + icon('wrench') + tr('Catat servis') + '</a></div>';
     }
-    h += '<div class="no-print"><div class="field" style="margin-bottom:10px"><label class="sr" for="q">' + tr('Cari catatan') + '</label><div class="input-unit"><input type="search" id="q" data-filter="q" placeholder="' + tr('Cari bengkel, suku cadang, atau catatan') + '" value="' + esc(f.q) + '"><span>' + icon('search').replace('<svg', '<svg width="20" height="20"') + '</span></div></div>' +
-      '<details class="disclosure"' + (filterActive() || ui.filterOpen ? ' open' : '') + '><summary>Filter' + (filterActive() ? tr(' (aktif)') : '') + '</summary><div class="filters" style="padding-bottom:14px">' +
+    h += '<div class="split hist"><div class="side no-print"><div class="hist-q"><div class="field"><label class="sr" for="q">' + tr('Cari catatan') + '</label><div class="input-unit"><input type="search" id="q" data-filter="q" placeholder="' + tr('Cari bengkel, suku cadang, atau catatan') + '" value="' + esc(f.q) + '"><span>' + icon('search').replace('<svg', '<svg width="20" height="20"') + '</span></div></div></div>' +
+      '<details class="disclosure"' + (filterActive() || ui.filterOpen || WIDE.matches ? ' open' : '') + '><summary>Filter' + (filterActive() ? tr(' (aktif)') : '') + '</summary><div class="filters" style="padding-bottom:14px">' +
       '<div class="field"><label for="f-motor">' + tr('Motor') + '</label><select id="f-motor" data-filter="motor">' + opt('all', tr('Semua motor'), f.motor) + state.vehicles.map((v) => opt(v.id, v.nama + (v.isDemo ? tr(' (contoh)') : ''), f.motor)).join('') + '</select></div>' +
       '<div class="field"><label for="f-jenis">' + tr('Jenis servis') + '</label><select id="f-jenis" data-filter="jenis">' + opt('all', tr('Semua jenis'), f.jenis) + jenis.map((j) => opt(j, j, f.jenis)).join('') + '</select></div>' +
       '<div class="field"><label for="f-dari">' + tr('Dari tanggal') + '</label><input type="date" id="f-dari" data-filter="dari" value="' + f.dari + '"></div>' +
       '<div class="field"><label for="f-sampai">' + tr('Sampai tanggal') + '</label><input type="date" id="f-sampai" data-filter="sampai" value="' + f.sampai + '"></div>' +
       '<div class="field wide"><label for="f-bengkel">' + tr('Bengkel') + '</label><select id="f-bengkel" data-filter="bengkel">' + opt('all', tr('Semua bengkel'), f.bengkel) + bengkel.map((b) => opt(b, b, f.bengkel)).join('') + '</select></div>' +
       '<div class="wide btn-row"><button type="button" class="btn small" data-action="period" data-p="30">' + tr('30 hari terakhir') + '</button><button type="button" class="btn small" data-action="period" data-p="year">' + tr('Tahun ini') + '</button><button type="button" class="btn small" data-action="reset-filter">' + tr('Reset filter') + '</button></div>' +
-      '</div></details>' +
-      '<div class="section-head" style="margin-top:16px"><div class="seg" role="group" aria-label="' + tr('Tampilan') + '">' +
+      '</div></details></div>' +
+      '<div class="split-main"><div class="section-head no-print"><div class="seg" role="group" aria-label="' + tr('Tampilan') + '">' +
       '<button type="button" data-action="hview" data-v="daftar" aria-pressed="' + (ui.riwayatView === 'daftar') + '">' + icon('list') + tr('Daftar') + '</button>' +
       '<button type="button" data-action="hview" data-v="linimasa" aria-pressed="' + (ui.riwayatView === 'linimasa') + '">' + icon('timeline') + tr('Linimasa') + '</button></div>' +
       '<div class="btn-row" style="flex:0 1 auto"><button type="button" class="icon-btn" data-action="export-csv" aria-label="' + tr('Ekspor CSV') + '" title="' + tr('Ekspor CSV') + '">' + icon('download') + '</button>' +
       '<button type="button" class="icon-btn" data-action="print" aria-label="' + tr('Cetak atau simpan PDF') + '" title="' + tr('Cetak / simpan PDF') + '">' + icon('printer') + '</button>' +
-      '<button type="button" class="icon-btn" data-action="share" aria-label="' + tr('Bagikan ringkasan') + '" title="' + tr('Bagikan ringkasan') + '">' + icon('share') + '</button></div></div></div>';
-    h += '<div id="history-results">' + historyResults() + '</div>';
+      '<button type="button" class="icon-btn" data-action="share" aria-label="' + tr('Bagikan ringkasan') + '" title="' + tr('Bagikan ringkasan') + '">' + icon('share') + '</button></div></div>';
+    h += '<div id="history-results">' + historyResults() + '</div></div></div>';
     return h;
   }
   const filterActive = () => { const f = ui.filters; return f.motor !== 'all' || f.jenis !== 'all' || f.bengkel !== 'all' || f.dari || f.sampai; };
@@ -849,6 +865,7 @@
     }
 
     // Per motor
+    h += '<div class="two">';
     const perMotor = {};
     list.forEach((s) => { perMotor[s.vehicleId] = (perMotor[s.vehicleId] || 0) + (Number(s.biaya) || 0); });
     h += '<section class="section"><h2>' + tr('Biaya per motor') + '</h2><div class="list"><table class="tbl"><thead><tr><th>' + tr('Motor') + '</th><th class="r">' + tr('Servis') + '</th><th class="r">Total</th></tr></thead><tbody>' +
@@ -871,7 +888,7 @@
         const label = L.fmtDate(m + '-01', { month: 'long', year: 'numeric' });
         if (!ms.length) return '<tr class="empty"><td>' + label + '</td><td class="r">0</td><td class="r">' + tr('Belum ada catatan') + '</td></tr>';
         return '<tr><td>' + label + '</td><td class="r">' + ms.length + '</td><td class="r">' + L.fmtRp(ms.reduce((a, s) => a + (Number(s.biaya) || 0), 0)) + '</td></tr>';
-      }).join('') + '</tbody></table></div>' + (months.length > 24 ? '<p class="small muted" style="margin-top:6px">' + tr('Menampilkan 24 bulan terakhir dari rentang ini.') + '</p>' : '') + '</section>';
+      }).join('') + '</tbody></table></div>' + (months.length > 24 ? '<p class="small muted" style="margin-top:6px">' + tr('Menampilkan 24 bulan terakhir dari rentang ini.') + '</p>' : '') + '</section></div>';
     return h;
   }
 
@@ -882,20 +899,21 @@
     const v = vehicleById(s.vehicleId);
     let h = '<div class="page-head"><div><a class="btn small ghost" href="#/riwayat" style="margin-left:-10px">' + icon('back') + tr('Riwayat') + '</a>' +
       '<h1 style="margin-top:6px">' + tr('Servis ') + L.fmtDate(s.date, { day: 'numeric', month: 'long', year: 'numeric' }) + demoChip(s) + '</h1><p>' + esc(v ? v.nama : tr('Motor terhapus')) + '</p></div></div>';
-    h += '<div class="tags" style="margin-bottom:16px">' + s.items.map((i) => '<span class="tag">' + esc(i.nama) + '</span>').join('') + '</div>';
+    h += '<div class="split"><div class="split-main"><div class="panel"><div class="tags" style="margin:0 0 16px">' + s.items.map((i) => '<span class="tag">' + esc(i.nama) + '</span>').join('') + '</div>';
     h += '<dl class="kv"><dt>Odometer</dt><dd class="num">' + dist(s.odometer) + '</dd><dt>' + tr('Bengkel') + '</dt><dd>' + (esc(s.bengkel) || '<span class="muted">' + tr('Tidak dicatat') + '</span>') + '</dd>' +
       '<dt>' + tr('Biaya') + '</dt><dd class="num">' + (s.biaya ? L.fmtRp(s.biaya) : '<span class="muted">' + tr('Tidak dicatat') + '</span>') + '</dd>' +
       '<dt>' + tr('Suku cadang') + '</dt><dd>' + (esc(s.suku) || '<span class="muted">' + tr('Tidak dicatat') + '</span>') + '</dd>' +
-      '<dt>' + tr('Catatan') + '</dt><dd style="font-weight:400">' + (esc(s.catatan) || '<span class="muted">' + tr('Tidak ada') + '</span>') + '</dd></dl>';
+      '<dt>' + tr('Catatan') + '</dt><dd style="font-weight:400">' + (esc(s.catatan) || '<span class="muted">' + tr('Tidak ada') + '</span>') + '</dd></dl></div>';
     if (s.foto && s.foto.length) h += '<section class="section"><h2>' + tr('Foto') + '</h2><div class="photos">' + s.foto.map((f, i) => '<a class="photo" href="' + f + '" target="_blank" rel="noopener"><img src="' + f + '" alt="' + tr('Foto ke-') + (i + 1) + tr(' untuk servis ini') + '"></a>').join('') + '</div></section>';
 
+    h += '</div><div class="side">';
     // Jadwal berikutnya yang terkait
     const linked = s.items.filter((i) => i.scheduleId).map((i) => state.schedules.find((x) => x.id === i.scheduleId)).filter(Boolean);
     if (linked.length) {
-      h += '<section class="section"><h2>' + tr('Jadwal berikutnya') + '</h2><div class="list">' + linked.map((sc) => scheduleRow({ s: sc, r: L.scheduleStatus(state, sc) })).join('') + '</div></section>';
+      h += '<section><h2 style="margin-bottom:10px">' + tr('Jadwal berikutnya') + '</h2><div class="list">' + linked.map((sc) => scheduleRow({ s: sc, r: L.scheduleStatus(state, sc) })).join('') + '</div></section>';
     }
-    h += '<section class="section btn-row no-print"><a class="btn" href="#/servis/' + s.id + '/edit">' + icon('edit') + tr('Ubah catatan') + '</a>' +
-      '<button type="button" class="btn danger" data-action="delete-service" data-id="' + s.id + '">' + icon('trash') + tr('Hapus catatan') + '</button></section>';
+    h += '<section class="btn-row no-print"><a class="btn" href="#/servis/' + s.id + '/edit">' + icon('edit') + tr('Ubah catatan') + '</a>' +
+      '<button type="button" class="btn danger" data-action="delete-service" data-id="' + s.id + '">' + icon('trash') + tr('Hapus catatan') + '</button></section></div></div>';
     return h;
   }
 
@@ -939,7 +957,7 @@
       '<h1 style="margin-top:6px">' + (id ? tr('Ubah catatan servis') : tr('Catat servis')) + '</h1></div></div>';
     if (ui.restoredDraft && !id) h += '<div class="note" style="margin-bottom:14px">' + icon('info') + '<div>' + tr('Draf yang belum disimpan sebelumnya dipulihkan.') + '<div class="btn-row"><button type="button" class="btn small" data-action="discard-draft">' + icon('trash') + tr('Buang draf') + '</button></div></div></div>';
 
-    h += '<form class="form" data-form="service" novalidate>';
+    h += '<form class="form" data-form="service" novalidate><div class="form-cols"><div class="form panel">';
     if (state.vehicles.length > 1) {
       h += '<div class="field" data-field="vehicleId"><div class="lbl">' + tr('Motor') + '</div><div class="choices" role="radiogroup" aria-label="' + tr('Motor') + '">' + state.vehicles.map((x) =>
         '<label class="choice"><input type="radio" name="vehicleId" data-bind="sf:vehicleId" data-rerender value="' + x.id + '"' + (x.id === v.id ? ' checked' : '') + '><span>' + icon('check') + esc(x.nama) + (x.isDemo ? tr(' (contoh)') : '') + '</span></label>').join('') + '</div></div>';
@@ -948,15 +966,15 @@
     }
     h += '<div class="field" data-field="items"><div class="lbl">' + tr('Pekerjaan yang dilakukan') + '</div>';
     if (schs.length) {
-      h += '<div class="list checklist">' + schs.map((s) => '<label class="check-row"><input type="checkbox" data-toggle="sf:items" value="' + s.id + '"' + (f.items.includes(s.id) ? ' checked' : '') + '><span><span class="t">' + esc(s.nama) + '</span></span></label>').join('') + '</div>';
+      h += '<div class="list checklist cols">' + schs.map((s) => '<label class="check-row"><input type="checkbox" data-toggle="sf:items" value="' + s.id + '"' + (f.items.includes(s.id) ? ' checked' : '') + '><span><span class="t">' + esc(s.nama) + '</span></span></label>').join('') + '</div>';
     } else {
       h += '<p class="hint">' + tr('Motor ini belum punya jadwal perawatan. Tulis pekerjaannya di kolom berikut, atau ') + '<a href="#/jadwal">' + tr('atur jadwal') + '</a>' + tr(' dulu.') + '</p>';
     }
     h += '<label for="sf-lain" class="small" style="margin-top:6px">' + tr('Pekerjaan lain ') + '<span class="opt">' + tr('(opsional, pisahkan dengan koma)') + '</span></label>' +
-      '<input type="text" id="sf-lain" name="lainnya" data-bind="sf:lainnya" value="' + esc(f.lainnya) + '" placeholder="' + tr('Misal: ganti lampu rem') + '" maxlength="160"></div>';
+      '<input type="text" id="sf-lain" name="lainnya" data-bind="sf:lainnya" value="' + esc(f.lainnya) + '" placeholder="' + tr('Misal: ganti lampu rem') + '" maxlength="160"></div></div><div class="form panel">';
     h += '<div class="grid-2"><div class="field"><label for="sf-date">' + tr('Tanggal servis') + '</label><input type="date" id="sf-date" name="date" data-bind="sf:date" max="' + L.todayISO() + '" value="' + f.date + '" required></div>' +
       '<div class="field"><div class="lbl"><label for="sf-odo">' + tr('Odometer saat servis') + '</label>' + info('odometer') + '</div><div class="input-unit"><input type="number" inputmode="numeric" min="0" id="sf-odo" name="odo" data-bind="sf:odo" value="' + esc(f.odo) + '" required><span>' + unitLabel() + '</span></div></div></div>';
-    h += '<details class="disclosure"' + (f.bengkel || f.biaya || f.suku || f.catatan || f.foto.length ? ' open' : '') + '><summary>' + tr('Bengkel, biaya, dan foto (opsional)') + '</summary><div class="form" style="padding-bottom:14px">' +
+    h += '<details class="disclosure plain"' + (WIDE.matches || f.bengkel || f.biaya || f.suku || f.catatan || f.foto.length ? ' open' : '') + '><summary>' + tr('Bengkel, biaya, dan foto (opsional)') + '</summary><div class="form" style="padding-bottom:14px">' +
       '<div class="field"><label for="sf-bengkel">' + tr('Nama bengkel') + '</label><input type="text" id="sf-bengkel" name="bengkel" data-bind="sf:bengkel" list="bengkel-list" value="' + esc(f.bengkel) + '" maxlength="80"><datalist id="bengkel-list">' + bengkelList.map((b) => '<option value="' + esc(b) + '">').join('') + '</datalist></div>' +
       '<div class="field"><label for="sf-biaya">' + tr('Biaya total') + '</label><div class="input-unit"><input type="number" inputmode="numeric" min="0" step="500" id="sf-biaya" name="biaya" data-bind="sf:biaya" value="' + esc(f.biaya) + '" style="padding-left:44px"><span style="left:14px;right:auto">Rp</span></div></div>' +
       '<div class="field"><label for="sf-suku">' + tr('Suku cadang') + '</label><input type="text" id="sf-suku" name="suku" data-bind="sf:suku" value="' + esc(f.suku) + '" maxlength="200" placeholder="' + tr('Misal: oli 0,8 L, kampas rem depan') + '"></div>' +
@@ -964,7 +982,7 @@
       '<div class="field" data-field="foto"><div class="lbl">' + tr('Foto nota atau komponen') + '</div>' +
       '<div class="photos">' + f.foto.map((p, i) => '<div class="photo"><img src="' + p + '" alt="' + tr('Foto ke-') + (i + 1) + '"><button type="button" data-action="remove-photo" data-i="' + i + '" aria-label="' + tr('Hapus foto ') + (i + 1) + '">' + icon('x') + '</button></div>').join('') + '</div>' +
       (f.foto.length < 4 ? '<label class="btn small" style="align-self:flex-start;margin-top:6px">' + icon('camera') + tr('Tambah foto') + '<input type="file" accept="image/*" multiple data-photo class="sr"></label>' : '') +
-      '<p class="hint">' + tr('Maksimal 4 foto. Foto diperkecil dan hanya disimpan di perangkat ini.') + '</p></div></div></details>';
+      '<p class="hint">' + tr('Maksimal 4 foto. Foto diperkecil dan hanya disimpan di perangkat ini.') + '</p></div></div></details></div></div>';
     h += '<div class="sticky-actions"><button class="btn primary block" type="submit">' + icon('check') + tr('Simpan servis') + '</button></div></form>';
     return h;
   }
@@ -974,30 +992,31 @@
     let h = '<div class="page-head"><div><h1>' + tr('Kendaraan') + '</h1><p>' + state.vehicles.length + tr(' motor tersimpan') + '</p></div><a class="btn primary" href="#/kendaraan/baru">' + icon('plus') + tr('Tambah motor') + '</a></div>';
     if (!state.vehicles.length) return emptyNoVehicle(tr('Kendaraan'));
     const act = activeVehicle();
-    h += '<div class="list">' + state.vehicles.map((v) => {
+    h += '<div class="vgrid">' + state.vehicles.map((v) => {
       const isAct = v.id === act.id;
-      return '<div style="padding:16px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">' + (v.foto ? '<img class="vlist-photo" src="' + esc(v.foto) + '" alt="' + tr('Foto ') + esc(v.nama) + '">' : '') + '<div style="flex:1;min-width:0"><h2>' + esc(v.nama) + demoChip(v) + '</h2>' +
+      return '<div class="vbox' + (isAct ? ' on' : '') + '">' + (v.foto ? '<img class="vbox-photo" src="' + esc(v.foto) + '" alt="' + tr('Foto ') + esc(v.nama) + '">' : '<div class="vbox-photo kosong" aria-hidden="true">' + icon('moto') + '</div>') +
+        '<div class="vbox-in"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div style="flex:1;min-width:0"><h2>' + esc(v.nama) + demoChip(v) + '</h2>' +
         '<p class="muted">' + esc(vehicleDesc(v)) + ', ' + esc(D.JENIS_LABEL[v.jenis] || '') + (v.plat ? ' (' + esc(v.plat) + ')' : '') + '</p></div>' +
         (isAct ? '<span class="status st-aman">' + icon('check') + tr('Sedang dipilih') + '</span>' : '') + '</div>' +
         '<p style="margin-top:8px">Odometer <strong class="num">' + dist(v.odometer) + '</strong> <span class="muted small">' + tr('(diperbarui ') + (v.odometerAt ? L.fmtDate(v.odometerAt) : '—') + ')</span></p>' +
         '<div class="btn-row" style="margin-top:12px">' + (isAct ? '' : '<button type="button" class="btn small" data-action="select-vehicle" data-id="' + v.id + '">' + icon('check') + tr('Pilih motor ini') + '</button>') +
         '<button type="button" class="btn small" data-action="odometer" data-id="' + v.id + '">' + icon('gauge') + tr('Perbarui odometer') + '</button>' +
-        '<a class="btn small" href="#/kendaraan/' + v.id + '/edit">' + icon(v.foto ? 'edit' : 'camera') + (v.foto ? tr('Ubah data') : tr('Ubah data / tambah foto')) + '</a></div></div>';
+        '<a class="btn small" href="#/kendaraan/' + v.id + '/edit">' + icon(v.foto ? 'edit' : 'camera') + (v.foto ? tr('Ubah data') : tr('Ubah data / tambah foto')) + '</a></div></div></div>';
     }).join('') + '</div>';
     return h;
   }
 
   function vehicleFields(f, prefix) {
     const ch = (name, opts) => '<div class="choices" role="radiogroup">' + opts.map((o) => '<label class="choice"><input type="radio" name="' + name + '" data-bind="vf:' + name + '" value="' + o[0] + '"' + (f[name] === o[0] ? ' checked' : '') + '><span>' + icon('check') + o[1] + '</span></label>').join('') + '</div>';
-    return '<div class="field"><label for="' + prefix + 'nama">' + tr('Nama panggilan') + '</label><input type="text" id="' + prefix + 'nama" name="nama" data-bind="vf:nama" value="' + esc(f.nama) + '" maxlength="40" placeholder="' + tr('Misal: Motor kerja') + '" required autocomplete="off"><p class="hint">' + tr('Nama yang mudah Anda kenali di MotoPit.') + '</p></div>' +
+    return '<div class="form-cols"><div class="form panel"><div class="field"><label for="' + prefix + 'nama">' + tr('Nama panggilan') + '</label><input type="text" id="' + prefix + 'nama" name="nama" data-bind="vf:nama" value="' + esc(f.nama) + '" maxlength="40" placeholder="' + tr('Misal: Motor kerja') + '" required autocomplete="off"><p class="hint">' + tr('Nama yang mudah Anda kenali di MotoPit.') + '</p></div>' +
       '<div class="field" data-field="jenis"><div class="lbl">' + tr('Jenis motor') + '</div>' + ch('jenis', [['matic', tr('Matic')], ['bebek', tr('Bebek')], ['sport', tr('Sport / kopling')]]) + '</div>' +
       '<div class="grid-2"><div class="field"><label for="' + prefix + 'merek">' + tr('Merek ') + '<span class="opt">' + tr('(opsional)') + '</span></label><input type="text" id="' + prefix + 'merek" name="merek" data-bind="vf:merek" value="' + esc(f.merek) + '" maxlength="30"></div>' +
       '<div class="field"><label for="' + prefix + 'model">Model <span class="opt">' + tr('(opsional)') + '</span></label><input type="text" id="' + prefix + 'model" name="model" data-bind="vf:model" value="' + esc(f.model) + '" maxlength="40"></div></div>' +
-      '<div id="foto-block">' + photoBlock(f) + '</div>' +
+      '<div id="foto-block">' + photoBlock(f) + '</div></div><div class="form panel">' +
       '<div class="grid-2"><div class="field"><label for="' + prefix + 'tahun">' + tr('Tahun ') + '<span class="opt">' + tr('(opsional)') + '</span></label><input type="number" inputmode="numeric" id="' + prefix + 'tahun" name="tahun" data-bind="vf:tahun" min="1950" max="' + (new Date().getFullYear() + 1) + '" value="' + esc(f.tahun) + '"></div>' +
       '<div class="field"><label for="' + prefix + 'tgl">' + tr('Tanggal beli ') + '<span class="opt">' + tr('(opsional)') + '</span></label><input type="date" id="' + prefix + 'tgl" name="tglBeli" data-bind="vf:tglBeli" max="' + L.todayISO() + '" value="' + esc(f.tglBeli) + '"></div></div>' +
       '<div class="field"><label for="' + prefix + 'plat">' + tr('Nomor polisi ') + '<span class="opt">' + tr('(opsional)') + '</span></label><input type="text" id="' + prefix + 'plat" name="plat" data-bind="vf:plat" value="' + esc(f.plat) + '" maxlength="14" autocomplete="off" style="text-transform:uppercase"><p class="hint">' + tr('Hanya disimpan di perangkat ini.') + '</p></div>' +
-      '<div class="field"><div class="lbl">' + tr('Memakai radiator? ') + info('radiator') + '</div>' + ch('radiator', [['ya', tr('Ya')], ['tidak', tr('Tidak')], ['tidaktahu', tr('Tidak tahu')]]) + '</div>';
+      '<div class="field"><div class="lbl">' + tr('Memakai radiator? ') + info('radiator') + '</div>' + ch('radiator', [['ya', tr('Ya')], ['tidak', tr('Tidak')], ['tidaktahu', tr('Tidak tahu')]]) + '</div></div></div>';
   }
 
   function blankVehicleForm() {
@@ -1019,7 +1038,7 @@
     h += '<form class="form" data-form="vehicle-step" novalidate>';
     if (f.step === 1) h += vehicleFields(f, 'vf-');
     if (f.step === 2) {
-      h += '<div class="field input-big"><div class="lbl"><label for="vf-odo">' + tr('Angka odometer sekarang') + '</label>' + info('odometer') + '</div><div class="input-unit"><input type="number" inputmode="numeric" min="0" id="vf-odo" name="odo" data-bind="vf:odo" value="' + esc(f.odo) + '" required><span>' + unitLabel() + '</span></div>' +
+      h += '<div class="field input-big panel read"><div class="lbl"><label for="vf-odo">' + tr('Angka odometer sekarang') + '</label>' + info('odometer') + '</div><div class="input-unit"><input type="number" inputmode="numeric" min="0" id="vf-odo" name="odo" data-bind="vf:odo" value="' + esc(f.odo) + '" required><span>' + unitLabel() + '</span></div>' +
         '<p class="hint">' + tr('Lihat angka total jarak di panel speedometer (bukan trip meter). Anda bisa memperbaikinya nanti.') + '</p></div>';
     }
     if (f.step === 3) {
@@ -1027,7 +1046,7 @@
       const typesFor = f.jenis + '/' + f.radiator;
       if (!f.types || f.typesFor !== typesFor) { f.types = D.TYPES.filter((t) => t.cocok(tmp)).map((t) => t.id); f.typesFor = typesFor; }
       h += '<div class="note">' + icon('book') + '<span>' + tr('Angka di bawah hanya contoh awal, bukan anjuran untuk semua motor. Setelah ini Anda bisa mengubah setiap interval sesuai buku manual.') + '</span></div>';
-      h += '<div class="field" data-field="types"><div class="list checklist">' + D.TYPES.map((t) =>
+      h += '<div class="field" data-field="types"><div class="list checklist cols tiga">' + D.TYPES.map((t) =>
         '<label class="check-row"><input type="checkbox" data-toggle="vf:types" value="' + t.id + '"' + (f.types.includes(t.id) ? ' checked' : '') + '><span><span class="t">' + esc(t.nama) + '</span><br><span class="s">' + tr('Contoh awal: ') + exampleInterval(t) + (t.cocok(tmp) ? '' : tr('. Biasanya tidak diperlukan untuk motor ini')) + '</span></span></label>').join('') + '</div></div>';
       h += '<div class="field"><div class="lbl">' + tr('Kapan terakhir diservis?') + '</div><div class="choices" role="radiogroup">' +
         '<label class="choice"><input type="radio" name="mulai" data-bind="vf:mulai" value="sekarang"' + (f.mulai === 'sekarang' ? ' checked' : '') + '><span>' + icon('check') + tr('Mulai hitung dari hari ini') + '</span></label>' +
@@ -1065,13 +1084,13 @@
   function pageSettings() {
     const st = state.settings;
     const ch = (name, cur, opts) => '<div class="choices" role="radiogroup">' + opts.map((o) => '<label class="choice"><input type="radio" name="' + name + '" data-setting="' + name + '" value="' + o[0] + '"' + (cur === o[0] ? ' checked' : '') + '><span>' + icon('check') + o[1] + '</span></label>').join('') + '</div>';
-    let h = '<div class="page-head"><h1>' + tr('Pengaturan') + '</h1></div>';
-    h += '<section class="section" style="margin-top:0"><h2>' + tr('Tampilan') + '</h2><div class="form"><div class="field"><div class="lbl">' + tr('Bahasa') + '</div>' + langChoice() + '<p class="hint">' + tr('Nama perawatan bawaan ikut diterjemahkan. Catatan yang Anda tulis sendiri tidak diubah.') + '</p></div><div class="field"><div class="lbl">' + tr('Tema') + '</div>' + ch('tema', st.tema, [['sistem', tr('Ikuti perangkat')], ['terang', tr('Terang')], ['gelap', tr('Gelap')]]) + '</div>' +
+    let h = '<div class="page-head"><h1>' + tr('Pengaturan') + '</h1></div><div class="set-cols"><div>';
+    h += '<section class="section"><h2>' + tr('Tampilan') + '</h2><div class="form"><div class="field"><div class="lbl">' + tr('Bahasa') + '</div>' + langChoice() + '<p class="hint">' + tr('Nama perawatan bawaan ikut diterjemahkan. Catatan yang Anda tulis sendiri tidak diubah.') + '</p></div><div class="field"><div class="lbl">' + tr('Tema') + '</div>' + ch('tema', st.tema, [['sistem', tr('Ikuti perangkat')], ['terang', tr('Terang')], ['gelap', tr('Gelap')]]) + '</div>' +
       '<div class="field"><div class="lbl">' + tr('Ukuran teks') + '</div>' + ch('ukuranTeks', st.ukuranTeks || 'normal', [['normal', 'Normal'], ['besar', tr('Besar')], ['sangat-besar', tr('Sangat besar')]]) + '<p class="hint">' + tr('Memperbesar semua teks dan tombol di MotoPit.') + '</p></div>' +
       '<div class="field"><div class="lbl">' + tr('Satuan jarak') + '</div>' + ch('satuan', st.satuan, [['km', tr('Kilometer (km)')], ['mi', tr('Mil (mi)')]]) + '<p class="hint">' + tr('Data tetap disimpan dalam kilometer dan dikonversi saat ditampilkan.') + '</p></div>' +
       '<label class="switch"><span><strong>' + tr('Efek gerak') + '</strong><br><span class="small muted">' + tr('Animasi saat menggulir, angka odometer berputar, dan perayaan setelah servis. Mengikuti pengaturan "kurangi gerakan" di perangkat Anda.') + '</span></span><input type="checkbox" data-setting-bool="animasi"' + (st.animasi ? ' checked' : '') + '></label></div></section>';
 
-    h += syncBox();
+    h += syncBox() + '</div><div>';
 
     // Pengingat
     const s = notifSupport();
@@ -1119,8 +1138,8 @@
       (hasDemo() ? '<button type="button" class="btn" data-action="clear-demo">' + icon('trash') + tr('Hapus data contoh') + '</button>' : '<button type="button" class="btn" data-action="load-demo">' + icon('book') + tr('Tambahkan data contoh') + '</button>') +
       '<button type="button" class="btn danger" data-action="wipe">' + icon('trash') + tr('Hapus semua data') + '</button></div></section>';
 
-    h += '<section class="section"><h2>' + tr('Tentang') + '</h2><p class="muted">' + tr('MotoPit 1.3. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.') + '</p>' +
-      '<p style="margin-top:10px"><a href="#/edukasi">' + tr('Panduan perawatan dan istilah') + '</a></p></section>';
+    h += '<section class="section"><h2>' + tr('Tentang') + '</h2><p class="muted">' + tr('MotoPit 1.4. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.') + '</p>' +
+      '<p style="margin-top:10px"><a href="#/edukasi">' + tr('Panduan perawatan dan istilah') + '</a><br><a href="#/tentang">' + tr('Lihat halaman perkenalan') + '</a></p></section></div></div>';
     return h;
   }
 
@@ -1162,6 +1181,11 @@
         openSheet(g.judul, '<p>' + esc(g.isi) + '</p><div class="btn-row" style="margin-top:18px"><button type="button" class="btn" data-action="close-sheet">' + tr('Mengerti') + '</button></div>');
         break;
       }
+      case 'jump': { const t = document.getElementById(el.dataset.to); if (t) t.scrollIntoView({ behavior: motionOK() ? 'smooth' : 'auto' }); break; }
+      case 'fullscreen':
+        if (document.fullscreenElement) document.exitFullscreen();
+        else document.documentElement.requestFullscreen().catch(() => toast(tr('Browser ini menolak layar penuh. Coba tekan F11.'), { type: 'err' }));
+        break;
       case 'load-demo': loadDemo(); break;
       case 'clear-demo': clearDemo(); break;
       case 'select-vehicle': selectVehicle(id); break;
@@ -1273,7 +1297,7 @@
       const k = t.dataset.setting;
       const val = k === 'odoBasiHari' ? Number(t.value) : t.value;
       if (commit((st) => { st.settings[k] = val; })) {
-        if (k !== 'notifJam') render();
+        if (k === 'tema') crossfade(applyTheme); else if (k !== 'notifJam') render();
         toast(k === 'tema' ? tr('Tema diubah.') : k === 'ukuranTeks' ? tr('Ukuran teks diubah.') : k === 'satuan' ? tr('Satuan jarak diubah ke ') + (val === 'mi' ? tr('mil') : tr('kilometer')) + '.' : tr('Pengaturan disimpan.'));
       }
       return;
@@ -1867,7 +1891,7 @@
 
   function motionAfterRender(route, changed) {
     const root = document.documentElement;
-    root.style.setProperty('--top-h', $('#topwrap').offsetHeight + 'px');
+    measureTop();
     if (motion.io) { motion.io.disconnect(); motion.io = null; }
     const view = $('#view');
     const pos = [NAV_ORDER.indexOf(navSection(route.parts)), route.parts.length];
@@ -1881,11 +1905,23 @@
           view.classList.add(fwd ? 'enter-f' : 'enter-b');
         }
         revealOnScroll(view);
-        if (!motion.pos || motion.pos[0] !== pos[0]) { const a = $('#nav [aria-current]'); if (a) a.classList.add('pop'); }
+        if (!ui.landing && (!motion.pos || motion.pos[0] !== pos[0])) { const a = $('#nav [aria-current]'); if (a) a.classList.add('pop'); }
       }
     }
     motion.pos = pos;
     onScroll();
+  }
+
+  /** Pergantian tema melebur, bila browser mendukungnya. */
+  function crossfade(fn) {
+    if (motionOK() && document.startViewTransition) document.startViewTransition(fn); else fn();
+  }
+  /** Ukuran yang dipakai saat menggulir, dihitung di luar peristiwa gulir agar gulirannya ringan. */
+  function measureTop() {
+    const wrap = $('#topwrap');
+    motion.topH = wrap.offsetHeight;
+    motion.road = Math.max(0, $('.road', wrap).clientWidth - 34);
+    document.documentElement.style.setProperty('--top-h', motion.topH + 'px');
   }
 
   /** Angka odometer berputar dari nilai yang terakhir terlihat ke nilai sekarang. */
@@ -1908,7 +1944,7 @@
   function revealOnScroll(view) {
     if (!('IntersectionObserver' in window)) return;
     const h = window.innerHeight;
-    const items = $$('.list > .row, .tl-item, .total-box, .state-block, .section > .note, .list > div:not(.row)', view);
+    const items = $$('.list > .row, .tl-item, .total-box, .state-block, .section > .note, .list > div:not(.row), .vbox, .lp-pair > *, .lp-fact, .lp-steps > li', view);
     motion.io = new IntersectionObserver((entries) => {
       let n = 0;
       entries.forEach((en) => {
@@ -1919,7 +1955,7 @@
       });
     }, { rootMargin: '0px 0px -6% 0px' });
     items.forEach((el) => {
-      const below = el.getBoundingClientRect().top > h * 0.94;
+      const below = el.getBoundingClientRect().top > h * 0.94 && !el.parentElement.classList.contains('cols');
       if (below) el.classList.add('reveal', 'pre');
       else if ($('.bar', el)) el.classList.add('pre-bar');
       else return;
@@ -1938,9 +1974,10 @@
     wrap.classList.toggle('scrollable', max > 40);
     wrap.classList.toggle('scrolled', y > 8);
     wrap.style.setProperty('--p', p.toFixed(4));
+    wrap.style.setProperty('--x', (p * motion.road).toFixed(1) + 'px');
     wrap.style.setProperty('--roda', Math.round(y * 1.6) + 'deg');
     const odo = $('.odo');
-    wrap.classList.toggle('odo-lewat', !!odo && odo.getBoundingClientRect().bottom < wrap.offsetHeight);
+    wrap.classList.toggle('odo-lewat', !ui.landing && !!odo && odo.getBoundingClientRect().bottom < motion.topH);
     const up = $('#to-top');
     const show = y > 500 && !$('.sticky-actions');
     up.classList.toggle('show', show);
@@ -1977,10 +2014,14 @@
     loadError = r.error;
     ui.memoryOnly = !!r.memoryOnly;
     if (!location.hash) history.replaceState(null, '', '#/');
-    window.addEventListener('hashchange', () => { closeSheet(); render(); });
+    // Tautan membuka halaman dari atas; tombol Kembali browser mengembalikan posisi gulir sebelumnya.
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    document.addEventListener('click', (e) => { const a = e.target.closest('a[href^="#/"]'); if (a && a.getAttribute('href') !== location.hash) ui.maju = true; }, true);
+    window.addEventListener('hashchange', () => { closeSheet(); ui.scroll[ui.route] = window.scrollY; ui.backTo = ui.maju ? 0 : ui.scroll[parseRoute().key]; ui.maju = false; render(); });
+    document.addEventListener('fullscreenchange', renderTopbar);
     const queueScroll = () => { if (!motion.ticking) { motion.ticking = true; requestAnimationFrame(onScroll); } };
     window.addEventListener('scroll', queueScroll, { passive: true });
-    window.addEventListener('resize', queueScroll, { passive: true });
+    window.addEventListener('resize', () => { measureTop(); queueScroll(); }, { passive: true });
     $('#to-top').addEventListener('click', () => { window.scrollTo({ top: 0, behavior: motionOK() ? 'smooth' : 'auto' }); $('#view').focus({ preventScroll: true }); });
     try { reduceQuery.addEventListener('change', () => applyTheme()); } catch (_) { /* browser lama */ }
     try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme()); } catch (_) { /* browser lama */ }
