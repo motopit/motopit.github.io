@@ -81,28 +81,12 @@
       bengkel: 'Jika starter lemah walau aki baru diisi, mungkin ada masalah pengisian.'
     },
     {
-      id: 'rantai', nama: 'Rantai dan pelumasan', contohKm: 500, contohBulan: 1,
-      cocok: (v) => v.jenis !== 'matic',
-      ringkas: 'Untuk motor yang memakai rantai. Rantai perlu dibersihkan, dilumasi, dan diatur kekencangannya.',
-      diperiksa: ['Kekencangan (jarak main) rantai', 'Kebersihan dan pelumasan', 'Keausan gir depan dan belakang'],
-      tanda: ['Bunyi berisik dari rantai', 'Rantai terlihat kendur atau kering berkarat'],
-      bengkel: 'Jika gir terlihat runcing atau rantai cepat kendur lagi setelah disetel.'
-    },
-    {
       id: 'pendingin', nama: 'Sistem pendingin (radiator)', contohKm: 12000, contohBulan: 12,
       cocok: (v) => v.radiator === 'ya',
       ringkas: 'Untuk motor berpendingin cairan. Cairan pendingin menjaga suhu mesin tetap aman.',
       diperiksa: ['Level cairan di tabung cadangan', 'Kebocoran selang dan radiator', 'Kipas radiator'],
       tanda: ['Indikator suhu tinggi', 'Cairan pendingin cepat berkurang'],
       bengkel: 'Jika indikator suhu menyala atau cairan sering berkurang.'
-    },
-    {
-      id: 'cvt', nama: 'Pemeriksaan CVT', contohKm: 8000, contohBulan: 8,
-      cocok: (v) => v.jenis === 'matic',
-      ringkas: 'CVT adalah sistem penggerak pada motor matic (sabuk/V-belt, roller, kampas kopling). Perlu dibersihkan dan dicek keausannya.',
-      diperiksa: ['Kondisi V-belt (retak, aus)', 'Roller dan kampas kopling', 'Kebersihan ruang CVT'],
-      tanda: ['Getaran saat mulai jalan', 'Tarikan awal terasa tertahan', 'Bunyi kasar dari bagian CVT'],
-      bengkel: 'Jika muncul getaran atau bunyi kasar saat akselerasi.'
     },
     {
       id: 'throttle', nama: 'Throttle body / sistem bahan bakar', contohKm: 10000, contohBulan: 10,
@@ -113,24 +97,20 @@
       bengkel: 'Jika lampu indikator mesin (check engine) menyala, periksakan ke bengkel resmi.'
     },
     {
-      id: 'servis_ringan', nama: 'Servis berkala ringan', contohKm: 4000, contohBulan: 4,
-      cocok: () => true,
-      ringkas: 'Pemeriksaan umum yang biasa dilakukan bengkel: penyetelan, pembersihan, dan pengecekan komponen utama.',
-      diperiksa: ['Penyetelan rem, gas, dan kopling', 'Lampu dan kelistrikan', 'Kekencangan baut-baut penting'],
-      tanda: ['Motor terasa kurang nyaman dibanding biasanya'],
-      bengkel: 'Ikuti jadwal servis di buku servis motor Anda.'
-    },
-    {
-      id: 'servis_besar', nama: 'Servis besar', contohKm: 16000, contohBulan: 12,
-      cocok: () => true,
-      ringkas: 'Pemeriksaan menyeluruh yang lebih dalam. Cakupannya berbeda antar pabrikan dan bengkel.',
-      diperiksa: ['Sesuai paket bengkel atau buku servis'],
-      tanda: ['Mendekati jarak tempuh servis besar di buku servis'],
-      bengkel: 'Tanyakan cakupan pekerjaan dan perkiraan biaya sebelum servis.'
+      id: 'cvt', nama: 'Pemeriksaan CVT', contohKm: 8000, contohBulan: 8,
+      cocok: (v) => v.jenis === 'matic',
+      ringkas: 'CVT adalah sistem penggerak pada motor matic (sabuk/V-belt, roller, kampas kopling). Perlu dibersihkan dan dicek keausannya.',
+      diperiksa: ['Kondisi V-belt (retak, aus)', 'Roller dan kampas kopling', 'Kebersihan ruang CVT'],
+      tanda: ['Getaran saat mulai jalan', 'Tarikan awal terasa tertahan', 'Bunyi kasar dari bagian CVT'],
+      bengkel: 'Jika muncul getaran atau bunyi kasar saat akselerasi.'
     }
   ];
 
-  const TYPE_NAMES = TYPES_ID.map((t) => t.nama);   // nama asli (Indonesia), untuk menukar bahasa data tersimpan
+  // Jenis lama (sebelum 1.6). Jadwalnya disembunyikan, tetapi data pengguna tidak dihapus dan nama di riwayat servis tetap terbaca.
+  const LAMA = { rantai: 'Rantai dan pelumasan', servis_ringan: 'Servis berkala ringan', servis_besar: 'Servis besar' };
+  const tampil = (s) => !Object.prototype.hasOwnProperty.call(LAMA, s.typeId);
+  // nama asli (Indonesia), untuk menukar bahasa data tersimpan
+  const TYPE_NAMES = TYPES_ID.map((t) => t.nama).concat(Object.keys(LAMA).map((k) => LAMA[k]));
   const TYPES = TYPES_ID.map(localized);
 
   const GLOSSARY = {
@@ -174,7 +154,7 @@
       sch(v1, 'busi', null),
       sch(v1, 'pendingin', { km: 18000, date: d(-300) }),
       sch(v2, 'oli_mesin', { km: 49800, date: d(-40) }),
-      sch(v2, 'rantai', { km: 50700, date: d(-26) }),
+      sch(v2, 'filter_udara', { km: 50700, date: d(-26) }),
       sch(v2, 'rem', { km: 47000, date: d(-150) }),
       sch(v2, 'aki', { km: 44000, date: d(-200) }, { aktif: false, catatan: 'Pengingat dimatikan: aki baru diganti di bengkel lain.' })
     ];
@@ -187,7 +167,7 @@
       { id: uid(), vehicleId: v1.id, date: d(-250), odometer: 21000, items: [item(v1, 'oli_gardan'), item(v1, 'cvt')], bengkel: 'Bengkel Resmi (contoh)', biaya: 210000, suku: 'Oli gardan, roller set', catatan: 'Roller diganti.', foto: [], isDemo: true },
       { id: uid(), vehicleId: v1.id, date: d(-20), odometer: 28100, items: [item(v1, 'ban')], bengkel: '', biaya: 0, suku: '', catatan: 'Tambah angin di SPBU.', foto: [], isDemo: true },
       { id: uid(), vehicleId: v2.id, date: d(-40), odometer: 49800, items: [item(v2, 'oli_mesin')], bengkel: 'Bengkel Sinar (contoh)', biaya: 90000, suku: 'Oli 1 L', catatan: '', foto: [], isDemo: true },
-      { id: uid(), vehicleId: v2.id, date: d(-26), odometer: 50700, items: [item(v2, 'rantai')], bengkel: 'Bengkel Sinar (contoh)', biaya: 35000, suku: 'Chain lube', catatan: '', foto: [], isDemo: true },
+      { id: uid(), vehicleId: v2.id, date: d(-26), odometer: 50700, items: [item(v2, 'filter_udara')], bengkel: 'Bengkel Sinar (contoh)', biaya: 65000, suku: 'Filter udara', catatan: '', foto: [], isDemo: true },
       { id: uid(), vehicleId: v2.id, date: d(-150), odometer: 47000, items: [item(v2, 'rem')], bengkel: 'Bengkel Sinar (contoh)', biaya: 120000, suku: 'Kampas rem depan', catatan: '', foto: [], isDemo: true }
     ];
 
@@ -200,5 +180,5 @@
     return { vehicles: [v1, v2], schedules, services, odometerLogs };
   }
 
-  window.MCData = { TYPES, TYPE_NAMES, GLOSSARY, JENIS_LABEL, makeDemo };
+  window.MCData = { TYPES, tampil, TYPE_NAMES, GLOSSARY, JENIS_LABEL, makeDemo };
 })();

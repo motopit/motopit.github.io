@@ -611,7 +611,7 @@
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' });
     if (!gl) return null;
     let prog, floor, tex, plateTex, floorVao, cache = {}, model = null, dead = false;
-    let host = null, focus = null, spots = [], io = null, ro = null, visible = true, W = 0, H = 0, fr = null;
+    let polos = false, host = null, focus = null, spots = [], io = null, ro = null, visible = true, W = 0, H = 0, fr = null;
     const cur = { jenis: '', warna: '', plat: '', seg: [] };
     const s = { yaw: 0.62, pitch: 0.2, vy: 0, base: 0.62, basePitch: 0.2, drag: null, idle: 0, x: 0, dist: 0, dive: 0, steer: 0, ring: 0, paint: [0.5, 0.02, 0.08], goal: [0.5, 0.02, 0.08], anim: null, lamp: 1, dirty: true };
 
@@ -694,6 +694,7 @@
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, plateTex); gl.uniform1i(tex.u.uTx, 0); gl.bindVertexArray(model.pvao); gl.drawArrays(gl.TRIANGLES, 0, 12);
       };
       gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      if (polos) { bike(null, 1); return; }
       bike(scaleY(-1), 0.5);
       gl.disable(gl.DEPTH_TEST); gl.useProgram(floor.p); gl.uniformMatrix4fv(floor.u.uP, false, cam.P); gl.uniformMatrix4fv(floor.u.uV, false, cam.V);
       gl.uniform1f(floor.u.uX, s.x); gl.uniform2f(floor.u.uAx, model.F[0], model.B[0]); gl.uniform1f(floor.u.uN, cur.seg.length); gl.uniform1f(floor.u.uT, s.ring);
@@ -830,6 +831,21 @@
       },
       /** Roda berputar sebentar, misalnya setelah odometer diperbarui atau digeser. */
       gas(m) { if (!opsi.gerak()) return; let left = clamp(m, -6, 6); if (s.x) return; s.anim = (dt) => { const d = left * Math.min(1, dt * 5); s.dist += d; left -= d; return Math.abs(left) < 0.01; }; wake(); },
+      /** Memotret motor (tanpa lantai) ke kanvas 2D, lalu mengembalikan panggung seperti semula. */
+      potret(kanvas, d, yaw) {
+        if (dead || gl.isContextLost()) return false;
+        const simpan = [W, H, fr, model, Object.assign({}, s)], dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = kanvas.width / dpr; H = kanvas.height / dpr; fr = { x: W / 2, y: H / 2, w: W * 0.98, h: H * 0.98 };
+        model = load(d.jenis); drawPlate(d.plat || 'MOTOPIT');
+        Object.assign(s, { x: 0, dive: 0, steer: 0.12, dist: 0, yaw, pitch: 0.12, paint: lin(d.warna), lamp: 1 });
+        polos = true;
+        try { draw(); const g = kanvas.getContext('2d'); g.clearRect(0, 0, kanvas.width, kanvas.height); g.drawImage(canvas, 0, 0, kanvas.width, kanvas.height); } finally {
+          polos = false; [W, H, fr, model] = simpan; Object.assign(s, simpan[4]);
+          if (cur.jenis) drawPlate(cur.plat || 'MOTOPIT');
+          if (host && model && W) draw();
+        }
+        return true;
+      },
       putar(d) { s.base += d; s.idle = 0; if (!opsi.gerak()) s.yaw = s.base; wake(); },
       wake, get info() { return { tri: model && model.tri, W, H, yaw: s.yaw, x: s.x }; }, _s: s
     };

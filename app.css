@@ -233,14 +233,6 @@ details.disclosure.plain { border: 0; padding: 0; background: none; }
 .note.strip .btn svg { color: inherit; width: 18px; height: 18px; }
 
 /* Daftar kendaraan */
-.vgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 18px; }
-.vbox { background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-panel); overflow: hidden; display: flex; flex-direction: column; }
-.vbox.on { border-color: var(--oil); }
-.vbox-photo { display: block; width: 100%; height: 190px; object-fit: cover; background: var(--surface-2); }
-.vbox-photo.kosong { display: grid; place-items: center; height: 120px; background: var(--dash); color: var(--dash-accent); }
-.vbox-photo.kosong svg { width: 64px; height: 64px; stroke-width: 1.4; }
-.vbox-in { padding: 16px; display: flex; flex-direction: column; flex: 1; }
-.vbox-in > .btn-row { margin-top: auto !important; padding-top: 14px; }
 
 /* Layar penuh lewat tombol: hanya berguna di layar lebar */
 .full-btn { display: none; }
@@ -742,8 +734,6 @@ details.disclosure summary { min-height: 48px; display: flex; align-items: cente
 }
 @media (min-width: 900px) { html { scrollbar-gutter: stable; } }
 .panel .sticky-actions { background: linear-gradient(transparent, var(--surface) 30%); }
-.vbox { position: relative; }
-.vbox .status { position: absolute; top: 12px; right: 12px; }
 .kv { align-items: baseline; }
 .filters { align-items: end; }
 details.disclosure summary { justify-content: space-between; gap: 12px; list-style: none; }
@@ -958,3 +948,60 @@ h1, h2, h3 { overflow-wrap: break-word; }
 @media (max-width: 460px) { .stage-data .btn { padding-inline: 10px; } .stage-data .btn svg { display: none; } }
 @media (min-width: 900px) and (max-width: 1099px) { .view.lebar .stage-in { grid-template-columns: minmax(300px, .8fr) minmax(0, 1fr); } .stage-data .odo .d { font-size: 1.7rem; } }
 #bentuk-field[hidden] { display: none; }
+
+/* ---------- Pit box di halaman Kendaraan (1.6) ----------
+   Motor terpilih menempati box besar (3D langsung); motor lain parkir di box kecil. --c = warna motor itu sendiri. */
+.pit-tata { display: grid; gap: 16px; }
+.pit-utama, .pit-box { --dinding: color-mix(in oklab, var(--c) 46%, #FFD9A6); --dinding2: color-mix(in oklab, var(--c) 72%, #2A2350); }
+.pit-utama { border-radius: 28px; }
+.pit-in { padding: 20px 18px 18px; display: grid; }
+.pit-tata .stage-name:focus { outline: none; }
+.pit-utama .stage-bike { height: clamp(230px, 66vw, 380px); margin: 6px -8px; }
+.pit-utama .stage-bike::before { border-radius: 26px; height: auto; aspect-ratio: auto; inset: 3% 13% 17%; translate: none; transform: skewX(-14deg); background: linear-gradient(180deg, var(--dinding), var(--dinding2)); transition: background .4s; }
+.pelat { display: inline-block; font: 600 1rem/1 var(--font-num); letter-spacing: .04em; white-space: nowrap; color: #14161F; background: #F6F7FA; border: 2px solid #14161F; outline: 2px solid #F6F7FA; border-radius: 5px; padding: 5px 9px 4px; margin: 10px 2px 2px; }
+.pit-fakta { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 8px 0 14px; }
+.pit-fakta dt { font-size: .92rem; color: var(--dash-dim); }
+.pit-fakta dd { margin: 0; font: 600 1.12rem var(--font-num); color: #fff; }
+.pit-lain { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.pit-box { position: relative; min-height: 200px; border-radius: 22px; overflow: hidden; isolation: isolate; color: #fff; background: linear-gradient(180deg, #2A3E9C, #1B2866); }
+.pit-pilih { position: absolute; inset: 0; width: 100%; display: block; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: inherit; }
+.pit-pilih:focus-visible { outline: 3px solid var(--focus); outline-offset: -5px; }
+.pit-dinding { position: absolute; inset: 0; }
+.pit-dinding::before { content: ""; position: absolute; top: -2px; bottom: 21%; right: -26px; width: 62%; transform: skewX(-14deg); transform-origin: bottom; border-radius: 0 0 0 16px; background: linear-gradient(180deg, var(--dinding), var(--dinding2)); transition: width .45s cubic-bezier(.2,.8,.2,1); }
+.pit-dinding::after { content: ""; position: absolute; right: 7%; bottom: 8%; width: 58%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgba(4,6,24,.75), transparent); }
+.pit-foto { position: absolute; right: -3%; bottom: 3%; width: 74%; height: 90%; object-fit: contain; object-position: right bottom; z-index: 1; opacity: 0; transform: translateX(70%); }
+.pit-box.siap .pit-foto { opacity: 1; transform: none; transition: transform .75s cubic-bezier(.16,.9,.3,1), opacity .2s; }
+.pit-dinding svg { display: none; }
+.stage.datar ~ .pit-lain .pit-dinding svg { display: block; position: absolute; right: 9%; bottom: 20%; width: 42%; height: 52%; stroke-width: 1; color: #141C4E; }
+.pit-ket { position: absolute; z-index: 2; left: 18px; top: 16px; width: 44%; display: grid; gap: 3px; font-size: .95rem; color: #D5DCFF; overflow-wrap: anywhere; }
+.pit-ket strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font: 600 1.4rem/1.1 var(--font-num); color: #fff; }
+.pit-ket .chip-demo { background: rgba(255,255,255,.14); color: #fff; }
+.pit-awas { color: #FFC93C; font-weight: 600; }
+.pit-box > .pelat { position: absolute; z-index: 2; left: 16px; bottom: 16px; margin: 0; font-size: .92rem; pointer-events: none; }
+.pit-ubah { position: absolute; z-index: 3; top: 8px; right: 8px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: rgba(20,28,78,.62); }
+.pit-ubah svg { width: 19px; height: 19px; }
+.pit-ubah:hover { background: #141C4E; }
+@media (hover: hover) {
+  .pit-pilih:hover .pit-dinding::before { width: 70%; }
+  .pit-box.siap .pit-pilih:hover .pit-foto { transform: translateX(-5%); transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+}
+[data-gerak="tidak"] .pit-foto, [data-gerak="tidak"] .pit-dinding::before { transition: none !important; }
+@media (min-width: 900px) {
+  .pit-in { height: 100%; min-height: clamp(410px, calc(100svh - 210px), 640px); grid-template-columns: minmax(300px, .72fr) minmax(0, 1fr); grid-template-rows: 1fr auto; column-gap: 12px; padding: 28px; }
+  .pit-utama .stage-bike { grid-column: 2; grid-row: 1 / span 2; height: auto; margin: -8px -20px -8px -10px; }
+  .pit-utama .stage-name { font-size: clamp(2rem, 3vw, 3.4rem); }
+  .pit-utama .stage-say { align-self: start; margin: 0; }
+  .pit-utama .stage-data .odo .d { font-size: 1.75rem; }
+}
+@media (min-width: 1200px) {
+  .pit-tata:not(.satu):not(.banyak) { grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 460px); }
+  .pit-tata:not(.banyak) .pit-lain { grid-template-columns: 1fr; }
+}
+@media print { .pit-lain { display: none; } }
+@media (min-width: 900px) { .pit-utama .stage-data { margin-top: 18px; } .pit-utama .stage-data .btn { flex: 1 1 auto; padding-inline: 10px; } .pit-in { grid-template-columns: minmax(335px, .6fr) minmax(0, 1fr); } }
+@media (min-width: 1200px) {
+  .dua .pit-foto { width: 106%; right: -5%; height: 66%; bottom: 13%; }
+  .dua .pit-dinding::before { width: 74%; }
+  .dua .pit-dinding::after { width: 84%; bottom: 14%; height: 6%; }
+  .dua .pit-ket { width: 62%; }
+}
