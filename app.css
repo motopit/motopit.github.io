@@ -1017,3 +1017,76 @@ h1, h2, h3 { overflow-wrap: break-word; }
   :root[data-mode="aplikasi"] .topbar .lp-lang:has(input:checked) { display: none; }
   :root[data-mode="aplikasi"] .topbar .lp-lang span { min-width: 42px; min-height: 41px; }
 }
+
+/* ---------- Panggung di mode terang (1.8) ----------
+   Mode gelap memakai biru di atas biru; di mode terang panggung menyatu dengan krem halaman dan menghangat
+   ke aprikot di belakang motor. Tulisan navy, aksen burgundy. */
+:root[data-theme="terang"] :is(.stage, .dash, .pit-box) {
+  --dash-ink: var(--ink); --dash-dim: #5A5470; --dash-accent: var(--burgundy); --dash-btn: var(--burgundy);
+  --garis: rgba(28, 40, 87, .26); --lapis: rgba(255, 255, 255, .72);
+  color: var(--ink);
+}
+:root[data-theme="terang"] .stage {
+  background:
+    radial-gradient(var(--cahaya, 92% 30% at 50% 32%), rgba(255, 168, 112, .5), rgba(255, 190, 130, .22) 55%, transparent),
+    linear-gradient(180deg, var(--bg) 0%, #FFEDD2 55%, var(--bg) 100%);
+}
+:root[data-theme="terang"] .stage-bike::before { background: linear-gradient(180deg, #FFD683 0%, #FFA673 52%, #E9627F 100%); }
+:root[data-theme="terang"] .stage :is(.stage-skala, .stage-tabs > *:hover, .stage-btn:hover, .stage-tabs [aria-pressed="true"], .stage-btn[aria-expanded="true"]) { color: var(--ink); }
+:root[data-theme="terang"] .stage-skala .st-lewat { --s: #D92D3A; }
+:root[data-theme="terang"] .stage-skala .st-segera { --s: #E59400; }
+:root[data-theme="terang"] .stage-skala .st-aman { --s: #0E9F62; }
+:root[data-theme="terang"] .stage-data .btn:not(.primary), :root[data-theme="terang"] .lp-hero .lp-say .btn:not(.primary) { background: var(--lapis); border-color: var(--garis); color: var(--ink); }
+:root[data-theme="terang"] .stage-data .btn:not(.primary):hover, :root[data-theme="terang"] .lp-hero .lp-say .btn:not(.primary):hover { background: #fff; }
+:root[data-theme="terang"] :is(.stage, .pit-box) .chip-demo { background: rgba(28, 40, 87, .09); color: var(--ink); }
+:root[data-theme="terang"] .stage-tabs > *:hover, :root[data-theme="terang"] .stage-btn:hover { background: rgba(28, 40, 87, .07); }
+:root[data-theme="terang"] .stage-btn[aria-expanded="true"] { background: rgba(28, 40, 87, .1); }
+:root[data-theme="terang"] .stage-tabs [aria-pressed="true"] { background: var(--lapis); border-color: var(--garis); }
+:root[data-theme="terang"] :is(.stage-tabs, .stage-btn) i { box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--garis); }
+:root[data-theme="terang"] .stage-warna { background: #fff; box-shadow: 0 0 0 1px var(--line), var(--angkat); }
+:root[data-theme="terang"] .stage-warna .cat span { box-shadow: inset 0 0 0 1px var(--garis); }
+:root[data-theme="terang"] .stage-warna .cat[aria-pressed="true"] span { box-shadow: 0 0 0 3px #fff, 0 0 0 5.5px var(--ink); }
+
+/* Penanda servis pada motor */
+:root[data-theme="terang"] .spot { color: var(--ink); --s: #5568C9; --t: var(--info); }
+:root[data-theme="terang"] .spot.st-lewat { --s: #D92D3A; --t: var(--late); }
+:root[data-theme="terang"] .spot.st-segera { --s: #E59400; --t: var(--soon); }
+:root[data-theme="terang"] .spot.st-aman { --s: #0E9F62; --t: var(--ok); }
+:root[data-theme="terang"] .spot i::before { box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px var(--s); }
+:root[data-theme="terang"] .spot span { background: rgba(255, 255, 255, .95); box-shadow: 0 6px 18px -10px rgba(90, 40, 40, .55); }
+:root[data-theme="terang"] .spot small { color: var(--t); }
+:root[data-theme="terang"] .spot:focus-visible span { box-shadow: 0 0 0 3px var(--focus); }
+
+/* Halaman perkenalan */
+:root[data-theme="terang"] .lp-jenis [aria-pressed="true"] { color: var(--ink); background: var(--lapis); }
+:root[data-theme="terang"] .lp-geser #lp-range::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--burgundy) var(--isi, 40%), rgba(28, 40, 87, .18) 0); }
+:root[data-theme="terang"] .lp-geser #lp-range::-moz-range-track { background: linear-gradient(90deg, var(--burgundy) var(--isi, 40%), rgba(28, 40, 87, .18) 0); }
+
+/* Meter di halaman Jadwal */
+:root[data-theme="terang"] .dash { background: linear-gradient(160deg, #fff, #FFEFD6); box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-theme="terang"] .dash::after { border-top-color: rgba(181, 38, 79, .18); }
+:root[data-theme="terang"] .meter .needle path { stroke: var(--ink); }
+:root[data-theme="terang"] .meter .m-late { stroke: #E5484D; }
+:root[data-theme="terang"] .meter .m-soon { stroke: #F5AE1B; }
+:root[data-theme="terang"] .meter .m-ok { stroke: #1FB573; }
+
+/* Pit box di halaman Kendaraan */
+:root[data-theme="terang"] :is(.pit-utama, .pit-box) {
+  --dinding: color-mix(in oklab, var(--c) 26%, #FFE3B8); --dinding2: color-mix(in oklab, var(--c) 58%, #FFD2A8);
+  background: linear-gradient(180deg, #fff, #FFF1DC); box-shadow: inset 0 0 0 1px var(--line);
+}
+:root[data-theme="terang"] .pit-utama .stage-bike::before { background: linear-gradient(180deg, var(--dinding), var(--dinding2)); }
+:root[data-theme="terang"] .pit-fakta dd, :root[data-theme="terang"] .pit-ket strong { color: var(--ink); }
+:root[data-theme="terang"] .pit-ket { color: var(--dash-dim); }
+:root[data-theme="terang"] .pit-awas { color: var(--soon); }
+:root[data-theme="terang"] .pit-dinding::after { background: radial-gradient(closest-side, rgba(70, 30, 40, .5), transparent); }
+:root[data-theme="terang"] .pit-ubah { color: var(--ink); background: rgba(255, 255, 255, .82); }
+:root[data-theme="terang"] .pit-ubah:hover { background: #fff; }
+
+/* Drum odometer di mode terang: putih dengan angka navy */
+:root[data-theme="terang"] .odo .d { color: var(--ink); background: linear-gradient(#F1DDBB, #fff 40%, #fff 60%, #F1DDBB); box-shadow: inset 0 0 0 1px rgba(28, 40, 87, .16), 0 5px 12px -9px rgba(90, 40, 40, .6); }
+:root[data-theme="terang"] .odo .d.lead { color: #A79A8B; }
+:root[data-theme="terang"] .lp-hero.stage { --cahaya: 92% 32% at 50% 62%; }
+:root[data-theme="terang"] .stage.mini { --cahaya: 62% 62% at 50% 50%; }
+@media (min-width: 900px) { :root[data-theme="terang"] :is(.view.lebar .stage, .lp-hero.stage) { --cahaya: 44% 50% at 72% 50%; } }
+.spot.label { z-index: 2; }

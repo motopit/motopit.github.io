@@ -618,6 +618,7 @@
     document.documentElement.dataset.gerak = motionOK() ? 'ya' : 'tidak';
     const meta = $('meta[name="theme-color"]');
     if (meta) meta.content = dark ? '#141A33' : '#FFF7E8';
+    if (d3.mesin) d3.mesin.tema(!dark);
     const btn = $('.tema-btn');
     if (btn) { btn.innerHTML = icon(dark ? 'sun' : 'moon'); btn.title = themeLabel(); btn.setAttribute('aria-label', themeLabel()); }
   }
@@ -670,6 +671,7 @@
     if (!d3.mesin && !d3.gagal) {
       d3.mesin = window.MC3D && window.MC3D.create({ gerak: motionOK, diputar: sudahDiputar });
       d3.gagal = !d3.mesin;
+      if (d3.mesin) d3.mesin.tema(!isDark());
     }
     host.classList.toggle('datar', d3.gagal);
     if (d3.gagal) return;
@@ -1330,7 +1332,7 @@
       (hasDemo() ? '<button type="button" class="btn" data-action="clear-demo">' + icon('trash') + tr('Hapus data contoh') + '</button>' : '<button type="button" class="btn" data-action="load-demo">' + icon('book') + tr('Tambahkan data contoh') + '</button>') +
       '<button type="button" class="btn danger" data-action="wipe">' + icon('trash') + tr('Hapus semua data') + '</button></div></section>';
 
-    h += '<section class="section"><h2>' + tr('Tentang') + '</h2><p class="muted">' + tr('MotoPit 1.7. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.') + '</p>' +
+    h += '<section class="section"><h2>' + tr('Tentang') + '</h2><p class="muted">' + tr('MotoPit 1.8. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.') + '</p>' +
       '<p style="margin-top:10px"><a href="#/edukasi">' + tr('Panduan perawatan dan istilah') + '</a><br><a href="#/tentang">' + tr('Lihat halaman perkenalan') + '</a></p></section></div></div>';
     return h;
   }
@@ -1386,7 +1388,7 @@
       case 'clear-demo': clearDemo(); break;
       case 'select-vehicle': selectVehicle(id); break;
       case 'ganti-tema': toggleTheme(); break;
-      case 'set-warna': setWarna(el.dataset.w); { const i = $('.stage-btn i'); if (i) i.style.setProperty('--c', el.dataset.w); } break;
+      case 'set-warna': setWarna(el.dataset.w); $$('.stage-btn i, .stage-tabs [aria-pressed="true"] i').forEach((i) => i.style.setProperty('--c', el.dataset.w)); break;
       case 'buka-warna': { const p = $('#stage-warna'); p.hidden = !p.hidden; el.setAttribute('aria-expanded', String(!p.hidden)); break; }
       case 'putar': if (d3.mesin) d3.mesin.putar(Number(el.dataset.d)); break;
       case 'copy-link': copyLink(); break;

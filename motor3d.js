@@ -586,15 +586,16 @@
     'float a=uA<1.?uA*smoothstep(-.95,-.02,vY):1.;o=vec4(c*a,a);}';
   const VF = '#version 300 es\nlayout(location=0) in vec3 aP;uniform mat4 uP,uV;out vec2 q;void main(){q=aP.xz;gl_Position=uP*uV*vec4(aP,1.);}';
   // Lantai: cakram putar dengan cincin status jadwal, seperti skala speedometer.
-  const FF = '#version 300 es\nprecision highp float;in vec2 q;uniform float uX,uN,uT;uniform vec4 uS[16];uniform vec2 uAx;out vec4 o;' +
+  const FF = '#version 300 es\nprecision highp float;in vec2 q;uniform float uX,uN,uT,uL;uniform vec4 uS[16];uniform vec2 uAx;out vec4 o;' +
     'float band(float x,float a,float b){float w=fwidth(x);return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x));}' +
     'void main(){float r=length(q),a=atan(q.y,q.x);float t=fract(a/6.2831853+.75);' +
-    'vec4 c=vec4(vec3(.055,.075,.21),.62)*(1.-smoothstep(1.19,1.2,r));c.rgb*=c.a;c.rgb+=vec3(.12,.15,.34)*(1.-smoothstep(0.,1.1,r))*.5*c.a;' +
-    'float px=clamp(q.x-uX,uAx.y,uAx.x);float d=length(vec2(q.x-uX-px,q.y*1.35));float sh=exp(-d*d*26.)*.8*step(r,1.2);c=mix(c,vec4(0.,0.,.02,1.)*max(c.a,.75),sh);' +
+    'vec3 jalur=mix(vec3(.24,.29,.55),vec3(.94,.82,.68),uL);' +
+    'vec4 c=vec4(mix(vec3(.055,.075,.21),vec3(1.,.968,.91),uL),mix(.62,.74,uL))*(1.-smoothstep(1.19,1.2,r));c.rgb*=c.a;c.rgb+=vec3(.12,.15,.34)*(1.-smoothstep(0.,1.1,r))*.5*c.a*(1.-uL);' +
+    'float px=clamp(q.x-uX,uAx.y,uAx.x);float d=length(vec2(q.x-uX-px,q.y*1.35));float sh=exp(-d*d*26.)*.8*step(r,1.2);c=mix(c,vec4(mix(vec3(0.,0.,.02),vec3(.24,.13,.17),uL),1.)*max(c.a,.75),sh*mix(1.,.9,uL));' +
     'float ring=band(r,1.105,1.15);' +
-    'if(uN>.5){float s=t*uN;int i=int(floor(s));float f=fract(s),g=.05*uN/6.;vec4 k=uS[i];float on=step(g*.5,f)*step(f,1.-g*.5);float fill=step((f-g*.5)/(1.-g),k.a*uT);c=mix(c,vec4(mix(vec3(.24,.29,.55),k.rgb,fill),1.),ring*on);}' +
-    'else c=mix(c,vec4(.24,.29,.55,1.),ring);' +
-    'float tk=abs(fract(t*60.)-.5);float big=step(abs(fract(t*12.)-.5),.4999);float tick=band(r,1.21,mod(floor(t*60.),5.)<.5?1.3:1.255)*(1.-smoothstep(.05,.09+fwidth(t*60.),.5-tk));c=mix(c,vec4(1.,.886,.66,1.)*.85,tick*.8);o=c;}';
+    'if(uN>.5){float s=t*uN;int i=int(floor(s));float f=fract(s),g=.05*uN/6.;vec4 k=uS[i];float on=step(g*.5,f)*step(f,1.-g*.5);float fill=step((f-g*.5)/(1.-g),k.a*uT);c=mix(c,vec4(mix(jalur,mix(k.rgb,k.rgb*k.rgb,uL),fill),1.),ring*on);}' +
+    'else c=mix(c,vec4(jalur,1.),ring);' +
+    'float tk=abs(fract(t*60.)-.5);float big=step(abs(fract(t*12.)-.5),.4999);float tick=band(r,1.21,mod(floor(t*60.),5.)<.5?1.3:1.255)*(1.-smoothstep(.05,.09+fwidth(t*60.),.5-tk));c=mix(c,vec4(mix(vec3(1.,.886,.66),vec3(.71,.42,.36),uL),1.)*.85,tick*.8);o=c;}';
   const VT = '#version 300 es\nlayout(location=0) in vec3 aP;layout(location=1) in vec2 aU;uniform mat4 uP,uV,uM;out vec2 u;out float y;void main(){u=aU;vec4 w=uM*vec4(aP,1.);y=w.y;gl_Position=uP*uV*w;}';
   const FT = '#version 300 es\nprecision highp float;in vec2 u;in float y;uniform sampler2D uTx;uniform float uA;out vec4 o;void main(){if(!gl_FrontFacing&&uA>=1.)discard;float a=uA<1.?uA*smoothstep(-.95,-.02,y):1.;o=vec4(texture(uTx,u).rgb*.95*a,a);}';
 
@@ -611,7 +612,7 @@
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' });
     if (!gl) return null;
     let prog, floor, tex, plateTex, floorVao, cache = {}, model = null, dead = false;
-    let polos = false, host = null, focus = null, spots = [], io = null, ro = null, visible = true, W = 0, H = 0, fr = null;
+    let polos = false, terang = 0, host = null, focus = null, spots = [], io = null, ro = null, visible = true, W = 0, H = 0, fr = null;
     const cur = { jenis: '', warna: '', plat: '', seg: [] };
     const s = { yaw: 0.62, pitch: 0.2, vy: 0, base: 0.62, basePitch: 0.2, drag: null, idle: 0, x: 0, dist: 0, dive: 0, steer: 0, ring: 0, paint: [0.5, 0.02, 0.08], goal: [0.5, 0.02, 0.08], anim: null, lamp: 1, dirty: true };
 
@@ -624,7 +625,7 @@
     }
     function init() {
       prog = link(VS, FS, ['uP', 'uV', 'uM', 'uPaint', 'uAcc', 'uA', 'uLamp']);
-      floor = link(VF, FF, ['uP', 'uV', 'uX', 'uN', 'uT', 'uS', 'uAx']);
+      floor = link(VF, FF, ['uP', 'uV', 'uX', 'uN', 'uT', 'uL', 'uS', 'uAx']);
       tex = link(VT, FT, ['uP', 'uV', 'uM', 'uTx', 'uA']);
       floorVao = gl.createVertexArray(); gl.bindVertexArray(floorVao);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1.4, 0, -1.4, 1.4, 0, -1.4, -1.4, 0, 1.4, 1.4, 0, 1.4]), gl.STATIC_DRAW);
@@ -695,9 +696,9 @@
       };
       gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       if (polos) { bike(null, 1); return; }
-      bike(scaleY(-1), 0.5);
+      bike(scaleY(-1), terang ? 0.3 : 0.5);
       gl.disable(gl.DEPTH_TEST); gl.useProgram(floor.p); gl.uniformMatrix4fv(floor.u.uP, false, cam.P); gl.uniformMatrix4fv(floor.u.uV, false, cam.V);
-      gl.uniform1f(floor.u.uX, s.x); gl.uniform2f(floor.u.uAx, model.F[0], model.B[0]); gl.uniform1f(floor.u.uN, cur.seg.length); gl.uniform1f(floor.u.uT, s.ring);
+      gl.uniform1f(floor.u.uX, s.x); gl.uniform2f(floor.u.uAx, model.F[0], model.B[0]); gl.uniform1f(floor.u.uN, cur.seg.length); gl.uniform1f(floor.u.uT, s.ring); gl.uniform1f(floor.u.uL, terang);
       const seg = new Float32Array(64); cur.seg.slice(0, 16).forEach((q, i) => seg.set([q.c[0], q.c[1], q.c[2], q.p], i * 4)); gl.uniform4fv(floor.u.uS, seg);
       gl.bindVertexArray(floorVao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -846,6 +847,8 @@
         }
         return true;
       },
+      /** Warna lantai mengikuti tema halaman. */
+      tema(t) { terang = t ? 1 : 0; wake(); },
       putar(d) { s.base += d; s.idle = 0; if (!opsi.gerak()) s.yaw = s.base; wake(); },
       wake, get info() { return { tri: model && model.tri, W, H, yaw: s.yaw, x: s.x }; }, _s: s
     };
