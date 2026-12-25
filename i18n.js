@@ -4,6 +4,27 @@
 (function () {
   'use strict';
   const EN = {
+    // ---------- Senja di jalan (1.9) ----------
+    "Tandanya perlu dicek:": "Signs it needs checking:",
+    "sebelum": "before",
+    "mogok.": "breakdown.",
+    "MotoPit mencatat setiap servis motor Anda dan menghitung mana yang sudah lewat, segera, atau masih aman.": "MotoPit logs every service on your motorcycle and works out what is overdue, due soon or still fine.",
+    "Tarik gas, lihat jadwalnya berubah": "Open it up, watch the schedule",
+    "Geser odometer, lihat jadwalnya berubah": "Move the odometer, watch the schedule",
+    "Bagian motor": "Motorcycle parts",
+    "Pembuka": "Intro",
+    "{n} servis sudah lewat": "{n} services overdue",
+    "Matikan suara mesin": "Turn engine sound off",
+    "Nyalakan suara mesin": "Turn engine sound on",
+    "Tarik gas": "Throttle",
+    "tahan": "hold",
+    " km/jam": " km/h",
+    "{a} km dari {b} ke {c}, putaran ke-{d}": "{a} km to go from {b} to {c}, lap {d}",
+    "Kalau odometer motor ini dipakai keliling Nusantara": "If this odometer were a ride across Indonesia",
+    "lagi sampai {k}": "to go until {k}",
+    "Sudah {n} kali Sabang–Merauke, sekarang di putaran ke-{m}.": "That is Sabang to Merauke {n} times over, now on lap {m}.",
+    "Perjalanan pertama dari Sabang ke Merauke.": "The first ride from Sabang to Merauke.",
+    "Satu putaran {n} km, garis lurus antar kota.": "One lap is {n} km, in straight lines between cities.",
     // ---------- Tombol cepat (1.7) ----------
     "Ganti ke mode terang": "Switch to light mode",
     "Ganti ke mode gelap": "Switch to dark mode",
@@ -488,7 +509,7 @@
     "Tambahkan data contoh": "Add sample data",
     "Hapus semua data": "Delete all data",
     "Tentang": "About",
-    "MotoPit 1.8. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.": "MotoPit 1.8. A record-keeping app; it does not replace the owner's manual, manufacturer recommendations or a mechanic's inspection. MotoPit is not connected to your motorcycle and does not read the odometer automatically.",
+    "MotoPit 1.9. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.": "MotoPit 1.9. A record-keeping app; it does not replace the owner's manual, manufacturer recommendations or a mechanic's inspection. MotoPit is not connected to your motorcycle and does not read the odometer automatically.",
     "Panduan perawatan dan istilah": "Maintenance guide and terms",
 
     // ---------- Dialog & pesan ----------
