@@ -117,7 +117,7 @@
 
       // ---------- Penutup ----------
       '<section class="lp-end">' + window.MCSuasana.alam() + '<div class="lp-in"><img src="' + c.logoFull + '" alt="' + tr('Logo MotoPit') + '" width="120" height="120" loading="lazy"><div><h2>' + tr('Mulai dari angka odometer hari ini') + '</h2><div class="btn-row">' + cta(c) + '</div></div></div></section>' +
-      '<footer class="lp-foot"><div class="lp-in"><span>MotoPit 2.3</span><a href="#/edukasi">' + tr('Panduan perawatan') + '</a><a href="#/pengaturan">' + tr('Pengaturan') + '</a></div></footer></div>';
+      '<footer class="lp-foot"><div class="lp-in"><span>MotoPit 2.4</span><a href="#/edukasi">' + tr('Panduan perawatan') + '</a><a href="#/pengaturan">' + tr('Pengaturan') + '</a></div></footer></div>';
   }
 
   function mount(c) {
@@ -137,7 +137,7 @@
         ['st-lewat', 'st-segera', 'st-aman'].forEach((k) => tanda[i].classList.toggle(k, k === r.kelas));
         tanda[i].querySelector('small').textContent = r.teks;
       });
-      c.show3D({ jenis: jenis === 'matic' ? 'aerox' : jenis, warna: CONTOH[jenis], plat: '', laju: window.MCLaju.profil({ jenis, model: { matic: 'Aerox Alpha', bebek: 'Supra X 125', sport: 'Ninja H2' }[jenis] }), seg: rows.map((r) => ({ c: c.warnaStatus[r.status], p: Math.max(0.04, Math.min(1, r.progres)) })) }, 'contoh:' + jenis);
+      c.show3D({ jenis: jenis === 'matic' ? 'aerox' : jenis, warna: CONTOH[jenis], plat: '', laju: window.MCLaju.profil({ jenis, model: { matic: 'Aerox Alpha', bebek: 'Revo', sport: 'Ninja H2' }[jenis] }), seg: rows.map((r) => ({ c: c.warnaStatus[r.status], p: Math.max(0.04, Math.min(1, r.progres)) })) }, 'contoh:' + jenis);
       if (km !== dulu) c.gas((km - dulu) / 60);
       dulu = km;
       const lewat = rows.filter((r) => r.kelas === 'st-lewat').length, t = lewat ? tr('{n} servis sudah lewat').replace('{n}', lewat) : ajak();

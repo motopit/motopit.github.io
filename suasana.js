@@ -23,49 +23,17 @@
     if (a) a.style.opacity = (geser.v * 0.9).toFixed(2);
   }
 
-  // ---------- Suara mesin (dibuat langsung di perangkat, tanpa berkas audio) ----------
-  const KUNCI = 'motocare.suara';
-  const suara = { ctx: null, node: null, nyala: true };
+  // ---------- Suara mesin (lihat knalpot.js) ----------
+  const KUNCI = 'motocare.suara', K = window.MCKnalpot;
+  const suara = { nyala: true };
   try { suara.nyala = localStorage.getItem(KUNCI) !== 'mati'; } catch (_) { /* pakai bawaan */ }
-  function hidupkan() {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!suara.nyala || !AC) return;
-    try {
-      const c = suara.ctx || (suara.ctx = new AC());
-      if (c.state === 'suspended') c.resume();
-      if (suara.node) return;
-      const out = c.createGain(), lp = c.createBiquadFilter(), a = c.createOscillator(), b = c.createOscillator(), gb = c.createGain(), lfo = c.createOscillator(), gl = c.createGain(), trem = c.createGain();
-      out.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 320; lp.Q.value = 3;
-      a.type = 'sawtooth'; b.type = 'square'; gb.gain.value = 0.5; lfo.type = 'sine'; gl.gain.value = 0.35; trem.gain.value = 0.65;
-      a.connect(trem); b.connect(gb).connect(trem); lfo.connect(gl).connect(trem.gain); trem.connect(lp).connect(out).connect(c.destination);
-      [a, b, lfo].forEach((o) => o.start());
-      suara.node = { out, lp, a, b, lfo };
-      nada(0.05);
-    } catch (_) { suara.node = null; }
-  }
-  function nada(v) {
-    const n = suara.node; if (!n) return;
-    const t = suara.ctx.currentTime, set = (p, x) => p.setTargetAtTime(x, t, 0.06);
-    // v = putaran mesin 0..1; perpindahan gigi sudah dihitung di laju.js.
-    const gigi = v;
-    set(n.a.frequency, 48 + gigi * 105); set(n.b.frequency, 24 + gigi * 52.5); set(n.lfo.frequency, 12 + gigi * 26);
-    set(n.lp.frequency, 260 + gigi * 900); set(n.out.gain, 0.03 + Math.min(1, v * 1.6) * 0.07);
-  }
-  function matikan() {
-    const n = suara.node; if (!n) return;
-    suara.node = null;
-    const t = suara.ctx.currentTime;
-    n.out.gain.cancelScheduledValues(t); n.out.gain.setTargetAtTime(0, t, 0.08);
-    [n.a, n.b, n.lfo].forEach((o) => o.stop(t + 0.6));
-  }
+  const hidupkan = () => { if (suara.nyala) K.mulai(); };
+  const matikan = () => K.padam();
 
   /** Klakson pendek dua kali; ikut tombol suara. */
   function klakson() {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!suara.nyala || !AC) return;
+    const c = suara.nyala && K.bangun(); if (!c) return;
     try {
-      const c = suara.ctx || (suara.ctx = new AC());
-      if (c.state === 'suspended') c.resume();
       [0, 0.17].forEach((d) => [620, 780].forEach((hz) => {
         const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + 0.02 + d;
         o.type = 'triangle'; o.frequency.value = hz;
@@ -102,7 +70,8 @@
   function lepas() {
     if (!ditahan) return;
     ditahan.classList.remove('tahan'); ditahan = null;
-    if (suara.ctx && suara.ctx.state === 'suspended') suara.ctx.resume();
+    if (suara.nyala) K.bangun();
+    K.lepas();
     const m = opsi.mesin(); if (m) m.laju(false);
   }
   /** Dipanggil mesin 3D pada setiap gambar selama motor melaju. v = 0..1 dari kecepatan puncak, dx = pergeseran jalan dalam piksel, info = { km, rpm, kec, puncak }. */
@@ -116,12 +85,15 @@
       b.classList.toggle('jalan', !!info && info.km >= 1);
       $('small', b).textContent = info && info.km >= 1 ? (v > 0.996 ? tr('maks ') : '') + Math.round(info.km) + tr(' km/jam') : tr('tahan');
     }
-    if (info && info.km >= 1) nada(info.rpm); else { matikan(); if (ditahan && !dt) lepas(); }
+    // Selama gas ditahan mesinnya selalu berbunyi, juga saat motor baru mulai bergerak.
+    if (info && (ditahan || info.km > 0)) { if (suara.nyala) K.nada(info.rpm, !!ditahan, info.jeda); } else if (dt) K.langsam(); else { matikan(); if (ditahan) lepas(); }
     if (api.saatJalan) api.saatJalan(v, dt);
   }
   function init(o) {
     opsi = o;
     document.addEventListener('pointerdown', (e) => { const b = e.target.closest && e.target.closest('[data-gas]'); if (b && !e.button) { tarik(b); try { b.setPointerCapture(e.pointerId); } catch (_) { /* penunjuk sudah lepas */ } } });
+    // Peramban baru mengizinkan suara setelah sentuhan pertama; di layar sentuh izin itu keluar saat jari diangkat.
+    ['mousedown', 'pointerup', 'touchend', 'keydown'].forEach((n) => document.addEventListener(n, () => { if (suara.nyala && (ditahan || !suara.siap)) { const c = K.bangun(); suara.siap = !!c && c.state === 'running'; } }, { capture: true, passive: true }));
     ['pointerup', 'pointercancel', 'blur'].forEach((n) => window.addEventListener(n, lepas));
     document.addEventListener('visibilitychange', () => { if (document.hidden) { lepas(); matikan(); } });
     document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('[data-gas]')) e.preventDefault(); });

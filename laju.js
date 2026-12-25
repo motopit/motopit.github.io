@@ -76,17 +76,26 @@
     p.V = V; p.q = q; p.A = luas(a[0], q) / a[1]; p.teruji = p.waktu[p.waktu.length - 1][0];
     return p;
   }
+  /** Tipe mesin untuk suaranya (lihat knalpot.js). */
+  function mesin(teks, jenis, cc) {
+    if (jenis === 'bebek') return /king|gtr|satria|sonic/.test(teks) || cc > 135 ? 'bebek150' : cc > 116 ? 'bebek125' : 'bebek110';
+    if (jenis !== 'sport') return /x-?max|t-?max|forza|downtown/.test(teks) || cc > 200 ? 'matic250' : /vespa|primavera|sprint/.test(teks) ? 'vespa' : /aerox|n-?max|lexi|pcx|\badv|stylo/.test(teks) || cc > 135 ? 'matic155' : 'matic110';
+    if (/\bh2\b/.test(teks)) return 'h2';
+    if (/zx-?25/.test(teks)) return 'empat250';
+    if (/zx-?(6|10)|\br(1m?|6)\b|s ?1000|hayabusa|fireblade/.test(teks) || cc > 950) return 'empat1000';
+    if (/w ?175|crf|klx|wr ?1|xsr ?1|estrella/.test(teks)) return 'trail';
+    if (/r-?25|mt-?25/.test(teks) || (cc > 200 && cc < 320)) return 'kembar250';
+    return cc >= 320 ? 'kembar650' : 'tunggal150';
+  }
   const simpan = {};
   /** v: { jenis, bentuk, merek, model } */
   function profil(v) {
     const teks = ((v.merek || '') + ' ' + (v.model || '')).toLowerCase(), kunci = teks + '|' + v.jenis + '|' + v.bentuk;
     if (simpan[kunci]) return simpan[kunci];
-    let m = MODEL.find((x) => x[0].test(teks));
-    if (!m) {
-      const cc = (teks.match(/\d{2,4}/g) || []).map(Number).find((n) => n >= 90 && n <= 1900) || BAWAAN[v.bentuk] || BAWAAN[v.jenis] || 125;
-      m = (KELAS[v.jenis] || KELAS.matic).find((x) => cc <= x[0]);
-    }
-    return (simpan[kunci] = cocokkan({ puncak: m[1], waktu: m[2], gigi: m[3] }));
+    const tertulis = (teks.match(/\d{2,4}/g) || []).map(Number).find((n) => n >= 90 && n <= 1900), cc = tertulis || BAWAAN[v.bentuk] || BAWAAN[v.jenis] || 125;
+    const m = MODEL.find((x) => x[0].test(teks)), k = m || (KELAS[v.jenis] || KELAS.matic).find((x) => cc <= x[0]);
+    // Model yang dikenali tanpa angka cc (BeAT, Scoopy, Revo) dihitung sebagai mesin kecil.
+    return (simpan[kunci] = cocokkan({ puncak: k[1], waktu: k[2], gigi: k[3], mesin: mesin(teks, v.jenis, tertulis || (m ? 110 : cc)) }));
   }
 
   /** Satu langkah gas. st: { k: km/jam, g: gigi, jeda: detik }. Mengubah st, mengembalikan putaran mesin 0..1. */

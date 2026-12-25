@@ -929,7 +929,7 @@
           const sisi = Math.cos(s.base) >= 0 ? 0.4 : Math.PI - 0.4, dekat = s.base + Math.atan2(Math.sin(sisi - s.base), Math.cos(sisi - s.base));
           s.vy = 0; s.base += (dekat - s.base) * Math.min(1, dt * 1.6);
         }
-        if (opsi.jalan) opsi.jalan(v, s.kec * dt * Math.cos(s.yaw) * ppmNow(), dt, { km: tg.k, rpm, kec: s.kec, puncak: pl.puncak });
+        if (opsi.jalan) opsi.jalan(v, s.kec * dt * Math.cos(s.yaw) * ppmNow(), dt, { km: tg.k, rpm, kec: s.kec, puncak: pl.puncak, jeda: tg.jeda > 0 });
       }
       if (org) {
         const og = adaOrang() ? 1 : 0;
@@ -1047,7 +1047,7 @@
           if (org && host && opsi.orang && opsi.orang(host) && !s.sorot && orangSiap !== d.jenis) { orangSiap = org.muat(d.jenis) ? d.jenis : ''; s.orang = 1; }
           if (d.plat !== cur.plat || swap) drawPlate(d.plat || 'MOTOPIT');
           s.goal = lin(d.warna); if (swap) s.paint = s.goal.slice();
-          cur.jenis = d.jenis; cur.warna = d.warna; cur.plat = d.plat; cur.laju = d.laju || null;
+          cur.jenis = d.jenis; cur.warna = d.warna; cur.plat = d.plat; cur.laju = d.laju || null; if (opsi.mesinBaru && host) opsi.mesinBaru((cur.laju || window.MCLaju.profil({ jenis: cur.jenis === 'aerox' ? 'matic' : cur.jenis, bentuk: cur.jenis })).mesin);
           cur.seg = d.seg.map((q) => ({ c: typeof q.c === 'string' ? [1, 3, 5].map((i) => parseInt(q.c.slice(i, i + 2), 16) / 255) : q.c, p: q.p }));
         };
         if (!swap) { apply(); wake(); return; }
