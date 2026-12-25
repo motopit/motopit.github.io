@@ -8,14 +8,14 @@
   // ---------- Pemandangan ----------
   // Lapisan berulang ke samping; digeser hanya saat motor melaju. Bentuk dan warnanya ada di app.css.
   const LAPIS = [['jauh', 0.05, 1200], ['dekat', 0.2, 900], ['tepi', 1, 64], ['angin', 2.3, 700]];
-  const geser = { x: 0, v: 0 };
+  const geser = { x: 0, v: 0, tepi: 0 };
   const alam = () => '<div class="alam" aria-hidden="true"><i class="tanah"></i>' + LAPIS.map((l) => '<i class="' + l[0] + '"></i>').join('') + '</div>';
   function tata(host) {
     if (!host) return;
     // Lembah di antara dua gunung diletakkan tepat di belakang motor, supaya matahari terlihat.
     const lembah = 1110 - (parseFloat(host.style.getPropertyValue('--fx')) || 0);
     LAPIS.forEach(([n, k, lebar]) => {
-      const el = host.querySelector('.alam .' + n), x = geser.x * k + (n === 'jauh' ? lembah : 0);
+      const el = host.querySelector('.alam .' + n), x = n === 'tepi' ? geser.tepi : geser.x * k + (n === 'jauh' ? lembah : 0);
       // Lapisan GPU sendiri hanya selama motor melaju; saat diam semuanya menyatu dengan halaman.
       if (el) { el.style.transform = 'translate(' + (-((x % lebar) + lebar) % lebar).toFixed(1) + 'px,0)'; el.style.willChange = geser.v ? 'transform' : ''; }
     });
@@ -46,8 +46,8 @@
   function nada(v) {
     const n = suara.node; if (!n) return;
     const t = suara.ctx.currentTime, set = (p, x) => p.setTargetAtTime(x, t, 0.06);
-    // Putaran naik per "gigi" supaya terdengar seperti mesin, bukan sirene.
-    const gigi = v < 0.4 ? v / 0.4 : v < 0.72 ? 0.45 + (v - 0.4) / 0.32 * 0.5 : 0.6 + (v - 0.72) / 0.28 * 0.4;
+    // v = putaran mesin 0..1; perpindahan gigi sudah dihitung di laju.js.
+    const gigi = v;
     set(n.a.frequency, 48 + gigi * 105); set(n.b.frequency, 24 + gigi * 52.5); set(n.lfo.frequency, 12 + gigi * 26);
     set(n.lp.frequency, 260 + gigi * 900); set(n.out.gain, 0.03 + Math.min(1, v * 1.6) * 0.07);
   }
@@ -105,17 +105,18 @@
     if (suara.ctx && suara.ctx.state === 'suspended') suara.ctx.resume();
     const m = opsi.mesin(); if (m) m.laju(false);
   }
-  /** Dipanggil mesin 3D pada setiap gambar selama motor melaju. v = 0..1, dx = pergeseran jalan dalam piksel. */
-  function jalan(v, dx, dt) {
-    geser.x += dx; geser.v = v;
+  /** Dipanggil mesin 3D pada setiap gambar selama motor melaju. v = 0..1 dari kecepatan puncak, dx = pergeseran jalan dalam piksel, info = { km, rpm, kec, puncak }. */
+  function jalan(v, dx, dt, info) {
+    // Garis tepi jalan polanya rapat: langkah per gambar dibatasi supaya tidak tampak mundur.
+    geser.x += dx; geser.tepi += Math.max(-27, Math.min(27, dx)); geser.v = info ? Math.min(1, info.kec / 14) : 0;
     const host = $('.stage'); tata(host);
     const b = host && $('.gas-btn', host);
     if (b) {
       b.style.setProperty('--v', v.toFixed(3));
-      b.classList.toggle('jalan', v > 0.02);
-      $('small', b).textContent = v > 0.02 ? Math.round(v * 118) + tr(' km/jam') : tr('tahan');
+      b.classList.toggle('jalan', !!info && info.km >= 1);
+      $('small', b).textContent = info && info.km >= 1 ? (v > 0.996 ? tr('maks ') : '') + Math.round(info.km) + tr(' km/jam') : tr('tahan');
     }
-    if (v > 0.02) nada(v); else { matikan(); if (ditahan && !dt) lepas(); }
+    if (info && info.km >= 1) nada(info.rpm); else { matikan(); if (ditahan && !dt) lepas(); }
     if (api.saatJalan) api.saatJalan(v, dt);
   }
   function init(o) {

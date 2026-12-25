@@ -697,7 +697,7 @@
     const jenis = bentuk3D(v);
     const penting = aktif.find((x) => x.r.status === 'lewat' || x.r.status === 'segera');
     return {
-      jenis, warna: catMotor(v), plat: v.plat || '',
+      jenis, warna: catMotor(v), plat: v.plat || '', laju: window.MCLaju.profil({ jenis: v.jenis, bentuk: jenis, merek: v.merek, model: v.model }),
       seg: aktif.slice(0, 16).map((x) => ({ c: WARNA_STATUS[x.r.status] || '#9FB0F5', p: x.r.status === 'perlu' ? 0 : Math.max(0.04, Math.min(1, x.r.progres || 0)) })),
       sisi: penting && KIRI_3D[jenis].includes(penting.s.typeId) ? -1 : 1
     };
@@ -1336,7 +1336,7 @@
       (hasDemo() ? '<button type="button" class="btn" data-action="clear-demo">' + icon('trash') + tr('Hapus data contoh') + '</button>' : '<button type="button" class="btn" data-action="load-demo">' + icon('book') + tr('Tambahkan data contoh') + '</button>') +
       '<button type="button" class="btn danger" data-action="wipe">' + icon('trash') + tr('Hapus semua data') + '</button></div></section>';
 
-    h += '<section class="section"><h2>' + tr('Tentang') + '</h2><p class="muted">' + tr('MotoPit 2.2. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.') + '</p>' +
+    h += '<section class="section"><h2>' + tr('Tentang') + '</h2><p class="muted">' + tr('MotoPit 2.3. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.') + '</p><p class="muted">' + tr('Kecepatan pada tombol "Tarik gas" mengikuti angka spidometer hasil uji media otomotif untuk motor yang dikenali. Motor lain memakai perkiraan menurut jenis dan kapasitas mesin. Akselerasinya dipercepat dua kali.') + '</p>' +
       '<p style="margin-top:10px"><a href="#/edukasi">' + tr('Panduan perawatan dan istilah') + '</a><br><a href="#/tentang">' + tr('Lihat halaman perkenalan') + '</a></p></section></div></div>';
     return h;
   }

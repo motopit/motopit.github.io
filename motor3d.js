@@ -738,7 +738,7 @@
     let prog, floor, tex, plateTex, floorVao, cache = {}, model = null, dead = false;
     let mutu = 1, lambat = 0, digulir = -1e9, halus = 1, fade = null;   // hemat kerja GPU, lihat tick()
     let polos = false, terang = 0, host = null, focus = null, spots = [], io = null, ro = null, visible = true, W = 0, H = 0, fr = null;
-    const cur = { jenis: '', warna: '', plat: '', seg: [] };
+    const cur = { jenis: '', warna: '', plat: '', seg: [], laju: null }, tg = { k: 0, g: 1, jeda: 0 };
     const s = { yaw: 0.62, pitch: 0.2, vy: 0, base: 0.62, basePitch: 0.2, drag: null, idle: 0, x: 0, dist: 0, dive: 0, steer: 0, ring: 0, paint: [0.5, 0.02, 0.08], goal: [0.5, 0.02, 0.08], anim: null, lamp: 1, dirty: true, kec: 0, tarik: false, angkat: 0, getar: 0, z: 0, sorot: null, fp: [0, 0.5, 0], orang: 0, miring: 0, kx: 0, vx: 0 };
     let org = null, orangSiap = '';   // pengendara, lihat pengendara.js
     const aksen = (p) => { const w = Math.min(1, Math.max(0, ((Math.max(...p) - Math.min(...p)) / (Math.max(...p) + 0.001) - 0.35) * 6)), n = cur.jenis === 'sport' ? HIJAU : MERAH; return p.map((v, i) => n[i] + (v - n[i]) * w); };
@@ -914,18 +914,22 @@
       if ((s.tarik || s.kec > 0) && !s.anim && !s.x) {
         // Gas ditahan: motor melaju di tempat, jalan dan pemandangan yang bergerak.
         busy = true; s.idle = 0;
-        s.kec += ((s.tarik ? 14.5 : 0) - s.kec) * (1 - Math.exp(-dt * (s.tarik ? 0.75 : 1.9)));
-        if (!s.tarik && s.kec < 0.12) s.kec = 0;
-        const v = Math.min(1, s.kec / 14), sorong = s.tarik ? 0.21 * Math.pow(1 - v, 2.6) * Math.min(1, s.kec / 1.4) : -0.025 * Math.min(1, s.kec / 5);
+        // Kecepatan mengikuti data motornya (laju.js); gerak jalan di layar dimampatkan supaya motor kencang tetap enak dilihat.
+        const pl = cur.laju || (cur.laju = window.MCLaju.profil({ jenis: cur.jenis === 'aerox' ? 'matic' : cur.jenis, bentuk: cur.jenis }));
+        // Waktu sebenarnya dipakai (dalam langkah kecil), jadi kecepatan naik sama cepatnya di perangkat lambat.
+        let rpm = 0; for (let sisa = Math.min(0.4, lama); sisa > 0; sisa -= 0.02) rpm = window.MCLaju.langkah(tg, pl, Math.min(0.02, sisa), s.tarik);
+        s.kec = tg.k ? 14 * Math.pow(tg.k / 118, 0.75) : 0;
+        const v = tg.k / pl.puncak, sorong = s.tarik ? clamp(0.05 + pl.A * 0.0045, 0.08, 0.25) * Math.pow(1 - v, 2.6) * Math.min(1, s.kec / 1.4) * (tg.jeda > 0 ? 0.3 : 1) : -0.025 * Math.min(1, s.kec / 5);
         s.angkat += (sorong - s.angkat) * Math.min(1, dt * 5);
         s.getar = s.kec ? Math.sin(now * 0.055) * 0.0022 * (0.4 + v) : 0;
         if (!s.kec) s.angkat = 0;
-        s.dist += s.kec * dt;
+        // Putaran roda per gambar dibatasi agar tidak tampak berputar mundur.
+        s.dist += Math.min(s.kec * dt, 0.14);
         if (s.tarik && !s.drag && !s.sorot) {
           const sisi = Math.cos(s.base) >= 0 ? 0.4 : Math.PI - 0.4, dekat = s.base + Math.atan2(Math.sin(sisi - s.base), Math.cos(sisi - s.base));
           s.vy = 0; s.base += (dekat - s.base) * Math.min(1, dt * 1.6);
         }
-        if (opsi.jalan) opsi.jalan(v, s.kec * dt * Math.cos(s.yaw) * ppmNow(), dt);
+        if (opsi.jalan) opsi.jalan(v, s.kec * dt * Math.cos(s.yaw) * ppmNow(), dt, { km: tg.k, rpm, kec: s.kec, puncak: pl.puncak });
       }
       if (org) {
         const og = adaOrang() ? 1 : 0;
@@ -991,7 +995,7 @@
       if (e.pointerType === 'mouse') { s.pitch = clamp(s.pitch + dy * 0.004, 0.02, 0.75); s.basePitch = s.pitch; }
       s.drag = { x: e.clientX, y: e.clientY, t: n }; s.base = s.yaw; if (Math.abs(dx) > 1 && opsi.diputar) opsi.diputar(); wake();
     });
-    const berhenti = () => { if (!s.kec && !s.tarik) return; s.tarik = false; s.kec = 0; s.angkat = 0; s.getar = 0; s.miring = 0; if (opsi.jalan) opsi.jalan(0, 0, 0); };
+    const berhenti = () => { if (!s.kec && !s.tarik) return; s.tarik = false; s.kec = 0; tg.k = 0; tg.g = 1; tg.jeda = 0; s.angkat = 0; s.getar = 0; s.miring = 0; if (opsi.jalan) opsi.jalan(0, 0, 0); };
     /** Kamera menghadap bagian yang disorot. */
     const hadap = () => {
       const a = s.sorot && model && model.anchors[s.sorot]; if (!a) return;
@@ -1043,7 +1047,7 @@
           if (org && host && opsi.orang && opsi.orang(host) && !s.sorot && orangSiap !== d.jenis) { orangSiap = org.muat(d.jenis) ? d.jenis : ''; s.orang = 1; }
           if (d.plat !== cur.plat || swap) drawPlate(d.plat || 'MOTOPIT');
           s.goal = lin(d.warna); if (swap) s.paint = s.goal.slice();
-          cur.jenis = d.jenis; cur.warna = d.warna; cur.plat = d.plat;
+          cur.jenis = d.jenis; cur.warna = d.warna; cur.plat = d.plat; cur.laju = d.laju || null;
           cur.seg = d.seg.map((q) => ({ c: typeof q.c === 'string' ? [1, 3, 5].map((i) => parseInt(q.c.slice(i, i + 2), 16) / 255) : q.c, p: q.p }));
         };
         if (!swap) { apply(); wake(); return; }
