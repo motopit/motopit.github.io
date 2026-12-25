@@ -1024,7 +1024,7 @@
           '<div class="end num">' + (s.biaya ? L.fmtRp(s.biaya) : '<span class="muted small">' + tr('Tanpa biaya') + '</span>') + '</div>' + icon('chev').replace('<svg', '<svg class="chev"') + '</a>';
       }).join('') + '</div>';
     } else {
-      h += '<div class="timeline section">';
+      h += '<div class="timeline section"><i class="tl-isi" aria-hidden="true"></i>';
       let month = '';
       list.forEach((s) => {
         const m = s.date.slice(0, 7);
@@ -1336,7 +1336,7 @@
       (hasDemo() ? '<button type="button" class="btn" data-action="clear-demo">' + icon('trash') + tr('Hapus data contoh') + '</button>' : '<button type="button" class="btn" data-action="load-demo">' + icon('book') + tr('Tambahkan data contoh') + '</button>') +
       '<button type="button" class="btn danger" data-action="wipe">' + icon('trash') + tr('Hapus semua data') + '</button></div></section>';
 
-    h += '<section class="section"><h2>' + tr('Tentang') + '</h2><p class="muted">' + tr('MotoPit 2.0. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.') + '</p>' +
+    h += '<section class="section"><h2>' + tr('Tentang') + '</h2><p class="muted">' + tr('MotoPit 2.1. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.') + '</p>' +
       '<p style="margin-top:10px"><a href="#/edukasi">' + tr('Panduan perawatan dan istilah') + '</a><br><a href="#/tentang">' + tr('Lihat halaman perkenalan') + '</a></p></section></div></div>';
     return h;
   }
@@ -2184,32 +2184,30 @@
 
   function onScroll() {
     motion.ticking = false;
-    const root = document.documentElement;
-    const y = Math.max(0, window.scrollY);
-    const max = root.scrollHeight - window.innerHeight;
+    // Semua ukuran dibaca dulu, baru ditulis: browser tidak perlu menata ulang halaman di tengah guliran.
+    const y = Math.max(0, window.scrollY), tinggi = window.innerHeight;
+    const max = document.documentElement.scrollHeight - tinggi;
     const p = max > 40 ? Math.min(1, y / max) : 0;
-    const wrap = $('#topwrap');
+    const wrap = $('#topwrap'), odo = $('.odo'), up = $('#to-top'), tl = $('.timeline');
+    const lewat = !ui.landing && !!odo && odo.getBoundingClientRect().bottom < motion.topH;
+    const show = y > 500 && !$('.sticky-actions');
+    let isi = null;
+    if (tl) {
+      const r = tl.getBoundingClientRect(), reach = p >= 0.995 ? r.height : Math.max(0, Math.min(r.height, tinggi * 0.62 - r.top));
+      isi = { k: r.height > 12 ? Math.max(0, reach - 12) / (r.height - 12) : 0, on: $$('.tl-item', tl).map((el) => [el, el.offsetTop + 18 <= reach]) };
+    }
     if (Math.abs(y - motion.lastY) > 2) { wrap.dataset.arah = y < motion.lastY ? 'mundur' : 'maju'; motion.lastY = y; }
     wrap.classList.toggle('scrollable', max > 40);
     wrap.classList.toggle('scrolled', y > 8);
-    wrap.style.setProperty('--p', p.toFixed(4));
-    wrap.style.setProperty('--x', (p * motion.road).toFixed(1) + 'px');
-    wrap.style.setProperty('--roda', Math.round(y * 1.6) + 'deg');
-    const odo = $('.odo');
-    const lewat = !ui.landing && !!odo && odo.getBoundingClientRect().bottom < motion.topH;
+    const [garis, motor] = $('.road', wrap).children;
+    garis.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+    motor.style.translate = (p * motion.road).toFixed(1) + 'px 0';
+    $$('.wheel', motor).forEach((w) => { w.style.transform = 'rotate(' + Math.round(y * 1.6) % 360 + 'deg)'; });
     if (lewat !== wrap.classList.contains('odo-lewat')) wrap.classList.toggle('odo-lewat', lewat);
-    const up = $('#to-top');
-    const show = y > 500 && !$('.sticky-actions');
     up.classList.toggle('show', show);
     up.tabIndex = show ? 0 : -1;
-    up.style.setProperty('--p', p.toFixed(4));
-    const tl = $('.timeline');
-    if (tl) {
-      const r = tl.getBoundingClientRect();
-      const reach = p >= 0.995 ? r.height : Math.max(0, Math.min(r.height, window.innerHeight * 0.62 - r.top));
-      tl.style.setProperty('--tl', reach + 'px');
-      $$('.tl-item', tl).forEach((el) => el.classList.toggle('on', el.offsetTop + 18 <= reach));
-    }
+    if (show) up.style.setProperty('--p', p.toFixed(2));
+    if (isi) { $('.tl-isi', tl).style.transform = 'scaleY(' + isi.k.toFixed(4) + ')'; isi.on.forEach(([el, on]) => el.classList.toggle('on', on)); }
   }
 
   /** Bendera finis dan serpihan warna setelah servis baru disimpan. */
@@ -2240,7 +2238,7 @@
     window.addEventListener('hashchange', () => { closeSheet(); ui.scroll[ui.route] = window.scrollY; ui.backTo = ui.maju ? 0 : ui.scroll[parseRoute().key]; ui.maju = false; render(); });
     document.addEventListener('fullscreenchange', renderTopbar);
     const queueScroll = () => { if (!motion.ticking) { motion.ticking = true; requestAnimationFrame(onScroll); } };
-    window.addEventListener('scroll', queueScroll, { passive: true });
+    window.addEventListener('scroll', () => { if (d3.mesin) d3.mesin.gulir(); queueScroll(); }, { passive: true });
     window.addEventListener('resize', () => { measureTop(); queueScroll(); }, { passive: true });
     $('#to-top').addEventListener('click', () => { window.scrollTo({ top: 0, behavior: motionOK() ? 'smooth' : 'auto' }); $('#view').focus({ preventScroll: true }); });
     try { reduceQuery.addEventListener('change', () => applyTheme()); } catch (_) { /* browser lama */ }

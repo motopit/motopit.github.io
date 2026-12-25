@@ -610,17 +610,16 @@ details.disclosure summary { min-height: 48px; display: flex; align-items: cente
 }
 
 /* ---------- Gulir: jalan & pengendara ----------
-   Motor kecil melaju di bawah bilah atas mengikuti posisi gulir; --p (0–1) dan --roda diisi app.js. */
+   Motor kecil melaju di bawah bilah atas mengikuti posisi gulir; diisi app.js (onScroll). */
 .road { position: relative; height: 22px; margin: 0 16px; opacity: 0; transition: opacity .25s; }
 .topwrap.scrollable .road { opacity: 1; }
 .road::before {
   content: ""; position: absolute; left: 0; right: 0; bottom: 1px; height: 3px; border-radius: 3px;
   background: repeating-linear-gradient(90deg, var(--line) 0 12px, transparent 12px 20px);
 }
-.road > i { position: absolute; left: 0; bottom: 1px; height: 3px; width: 100%; border-radius: 3px; background: var(--oil); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
-.rider { position: absolute; bottom: 2px; width: 34px; height: 20px; left: 0; translate: var(--x, 0) 0; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: scale .25s; will-change: translate; }
+.road > i { position: absolute; left: 0; bottom: 1px; height: 3px; width: 100%; border-radius: 3px; background: var(--oil); transform-origin: 0 50%; transform: scaleX(0); will-change: transform; }
+.rider { position: absolute; bottom: 2px; width: 34px; height: 20px; left: 0; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: scale .25s; will-change: translate; }
 .rider .body { stroke: var(--oil); stroke-width: 3; }
-.rider .wheel { transform: rotate(var(--roda, 0deg)); }
 .rider .wheel path { stroke-width: 1; }
 .topwrap[data-arah="mundur"] .rider { scale: -1 1; }
 .topwrap { transition: box-shadow .2s; }
@@ -638,7 +637,7 @@ details.disclosure summary { min-height: 48px; display: flex; align-items: cente
 /* Kartu motor: geser dengan titik henti di tengah */
 
 /* Linimasa terisi mengikuti gulir */
-.timeline::after { content: ""; position: absolute; left: 9px; top: 6px; width: 2px; height: max(0px, calc(var(--tl, 0px) - 12px)); background: var(--oil); }
+.tl-isi { position: absolute; left: 9px; top: 6px; bottom: 6px; width: 2px; background: var(--oil); transform: scaleY(0); transform-origin: 0 0; will-change: transform; }
 .tl-item::before { background: var(--line); transition: background .25s, transform .25s; z-index: 1; }
 .tl-item.on::before { background: var(--oil); transform: scale(1.15); }
 
@@ -943,7 +942,7 @@ h1, h2, h3 { overflow-wrap: break-word; }
 :root[data-gerak="tidak"] .spot.st-lewat i::after { display: none; }
 @media print { .stage { display: none; } }
 @media (min-width: 900px) { /* motor muncul dari balik teks, bukan melintas di atasnya */
-  .view.lebar .motor3d, .lp-hero .motor3d { -webkit-mask: linear-gradient(90deg, transparent 32%, #000 42%); mask: linear-gradient(90deg, transparent 32%, #000 42%); }
+  .view.lebar, .lp-hero { --pudar: 32 42; }   /* persen lebar panggung; dibaca motor3d.js */
 }
 @media (max-width: 460px) { .stage-data .btn { padding-inline: 10px; } .stage-data .btn svg { display: none; } }
 @media (min-width: 900px) and (max-width: 1099px) { .view.lebar .stage-in { grid-template-columns: minmax(300px, .8fr) minmax(0, 1fr); } .stage-data .odo .d { font-size: 1.7rem; } }
@@ -1147,8 +1146,8 @@ h3 { font-weight: 750; font-stretch: 104%; }
 
 /* ---------- Pemandangan ---------- */
 .alam { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; --g1: #4C63D6; --g2: #2A3C9E; --g3: #1C2A74; --tanah: #1F2F86; --tanah2: #161F55; --kerb: #E2466B; --kerb2: #E6DAF5; }
-.alam > i { position: absolute; left: 0; display: block; will-change: transform; }
-.alam .tanah { inset: var(--ufuk, 60%) 0 0; background: linear-gradient(180deg, var(--tanah), var(--tanah2)); will-change: auto; }
+.alam > i { position: absolute; left: 0; display: block; }
+.alam .tanah { inset: var(--ufuk, 60%) 0 0; background: linear-gradient(180deg, var(--tanah), var(--tanah2)); }
 .alam .jauh, .alam .dekat { bottom: calc(100% - var(--ufuk, 60%)); -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x; -webkit-mask-position: 0 100%; mask-position: 0 100%; }
 .alam .jauh {
   width: calc(100% + 1200px); height: 210px; background: linear-gradient(180deg, var(--g1), var(--g2));
@@ -1349,7 +1348,7 @@ h3 { font-weight: 750; font-stretch: 104%; }
 .seg button[aria-pressed="true"] { background: linear-gradient(100deg, var(--btn-a), var(--btn-b)); color: #fff; }
 .steps i.on { background: linear-gradient(90deg, var(--btn-a), var(--api)); }
 @media (min-width: 900px) {
-  .lp-hero:not([data-babak="0"]) .motor3d { -webkit-mask-image: linear-gradient(90deg, transparent 43%, #000 58%); mask-image: linear-gradient(90deg, transparent 43%, #000 58%); }
+  .lp-hero { --pudar-sorot: 39 46; }
   .lp-bagian { max-width: 92%; }
 }
 /* Kotak info di mode terang ikut hangat, tidak biru di atas krem */

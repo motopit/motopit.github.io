@@ -30,7 +30,7 @@
     });
   }
   // Motor contoh yang bisa diganti pengunjung.
-  const CONTOH = { matic: '#B3163F', bebek: '#F2B01E', sport: '#1F6FE0' };
+  const CONTOH = { matic: '#B3163F', bebek: '#F2B01E', sport: '#98A1B1' };
   let jenis = 'matic', lepasGulir = null;
 
   function topbar(c) {
@@ -117,7 +117,7 @@
 
       // ---------- Penutup ----------
       '<section class="lp-end">' + window.MCSuasana.alam() + '<div class="lp-in"><img src="' + c.logoFull + '" alt="' + tr('Logo MotoPit') + '" width="120" height="120" loading="lazy"><div><h2>' + tr('Mulai dari angka odometer hari ini') + '</h2><div class="btn-row">' + cta(c) + '</div></div></div></section>' +
-      '<footer class="lp-foot"><div class="lp-in"><span>MotoPit 2.0</span><a href="#/edukasi">' + tr('Panduan perawatan') + '</a><a href="#/pengaturan">' + tr('Pengaturan') + '</a></div></footer></div>';
+      '<footer class="lp-foot"><div class="lp-in"><span>MotoPit 2.1</span><a href="#/edukasi">' + tr('Panduan perawatan') + '</a><a href="#/pengaturan">' + tr('Pengaturan') + '</a></div></footer></div>';
   }
 
   function mount(c) {
@@ -160,8 +160,9 @@
     const gulir = () => {
       if (!cerita.isConnected) { window.removeEventListener('scroll', gulir); return; }
       const j = jarak(), y = hero.getBoundingClientRect().top - cerita.getBoundingClientRect().top;
-      const n = j > 40 ? Math.max(0, Math.min(CERITA.length, Math.floor(y / j + 0.55))) : 0;
-      if (n === babak) return;
+      const letak = y / j + 0.55, n = j > 40 ? Math.max(0, Math.min(CERITA.length, Math.floor(letak))) : 0;
+      // Tepat di batas dua babak, guliran kecil tidak membolak-balik isinya.
+      if (n === babak || (j > 40 && (n === babak + 1 && letak - n < 0.04 || n === babak - 1 && babak - letak < 0.04))) return;
       babak = n; hero.dataset.babak = n;
       panel.forEach((p) => p.classList.toggle('aktif', Number(p.dataset.babak) === n));
       rel.forEach((b, i) => { if (i === n) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });

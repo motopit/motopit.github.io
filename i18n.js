@@ -520,7 +520,7 @@
     "Tambahkan data contoh": "Add sample data",
     "Hapus semua data": "Delete all data",
     "Tentang": "About",
-    "MotoPit 2.0. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.": "MotoPit 2.0. A record-keeping app; it does not replace the owner's manual, manufacturer recommendations or a mechanic's inspection. MotoPit is not connected to your motorcycle and does not read the odometer automatically.",
+    "MotoPit 2.1. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.": "MotoPit 2.1. A record-keeping app; it does not replace the owner's manual, manufacturer recommendations or a mechanic's inspection. MotoPit is not connected to your motorcycle and does not read the odometer automatically.",
     "Panduan perawatan dan istilah": "Maintenance guide and terms",
 
     // ---------- Dialog & pesan ----------
@@ -880,6 +880,7 @@
     "Bagian sistem pendingin cairan. Jika motor Anda tidak memakai radiator (berpendingin udara), perawatan ini tidak diperlukan.": "Part of a liquid cooling system. If your motorcycle has no radiator (air-cooled), this maintenance is not needed.",
 
     "Matic Harian": "Daily Scooter",
+    "Motor Sport": "Sport Bike",
     "Motor Touring": "Touring Bike",
     "Pengingat dimatikan: aki baru diganti di bengkel lain.": "Reminder off: battery was just replaced at another workshop.",
     "Bengkel Maju Jaya (contoh)": "Maju Jaya Workshop (sample)",
@@ -911,7 +912,7 @@
     const swap = (v) => Object.prototype.hasOwnProperty.call(map, v) ? map[v] : v;
     state.schedules.forEach((s) => { s.nama = swap(s.nama); });
     state.services.forEach((s) => s.items.forEach((i) => { i.nama = swap(i.nama); }));
-    ['Matic Harian', 'Motor Touring', 'Pengingat dimatikan: aki baru diganti di bengkel lain.', 'Bengkel Maju Jaya (contoh)', 'Bengkel Resmi (contoh)',
+    ['Matic Harian', 'Motor Sport', 'Motor Touring', 'Pengingat dimatikan: aki baru diganti di bengkel lain.', 'Bengkel Maju Jaya (contoh)', 'Bengkel Resmi (contoh)',
       'Bengkel Sinar (contoh)', 'Oli 0,8 L', 'Oli 1 L', 'Oli gardan, roller set', 'Kampas rem depan', 'Kampas rem belakang masih 60%.', 'Roller diganti.', 'Tambah angin di SPBU.'].forEach(add);
     state.vehicles.filter((v) => v.isDemo).forEach((v) => { v.nama = swap(v.nama); });
     state.schedules.filter((s) => s.isDemo).forEach((s) => { s.catatan = swap(s.catatan); });

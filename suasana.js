@@ -16,7 +16,8 @@
     const lembah = 1110 - (parseFloat(host.style.getPropertyValue('--fx')) || 0);
     LAPIS.forEach(([n, k, lebar]) => {
       const el = host.querySelector('.alam .' + n), x = geser.x * k + (n === 'jauh' ? lembah : 0);
-      if (el) el.style.transform = 'translate3d(' + (-((x % lebar) + lebar) % lebar).toFixed(1) + 'px,0,0)';
+      // Lapisan GPU sendiri hanya selama motor melaju; saat diam semuanya menyatu dengan halaman.
+      if (el) { el.style.transform = 'translate(' + (-((x % lebar) + lebar) % lebar).toFixed(1) + 'px,0)'; el.style.willChange = geser.v ? 'transform' : ''; }
     });
     const a = host.querySelector('.alam .angin');
     if (a) a.style.opacity = (geser.v * 0.9).toFixed(2);
