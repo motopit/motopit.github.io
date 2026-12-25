@@ -684,11 +684,11 @@
     'layout(location=4) in float aO;uniform mat4 uP,uV,uM;uniform vec3 uPaint,uAcc,uFrame;out vec3 vN,vE,vC,vM;out float vY,vO;' +
     'void main(){vec4 w=uM*vec4(aP,1.);vec4 e=uV*w;vY=w.y;vE=e.xyz;vN=mat3(uV)*(mat3(uM)*aN);vC=aC.x<0.?(aC.z>1.5?uFrame:aC.z>.5?uAcc:uPaint*aC.y):aC;vM=aM;vO=aO;gl_Position=uP*e;}';
   // Cahaya dihitung relatif terhadap kamera: kotak cahaya di atas, matahari hangat dari belakang.
-  const FS = '#version 300 es\nprecision highp float;in vec3 vN,vE,vC,vM;in float vY,vO;uniform float uA,uLamp;out vec4 o;' +
-    'vec3 env(vec3 d,float r){float b=mix(.05,.55,r);vec3 c=mix(vec3(.035,.04,.09),vec3(.17,.21,.40),smoothstep(-.7,.7,d.y));' +
+  const ENV = 'vec3 env(vec3 d,float r){float b=mix(.05,.55,r);vec3 c=mix(vec3(.035,.04,.09),vec3(.17,.21,.40),smoothstep(-.7,.7,d.y));' +
     'c+=vec3(2.3,2.2,2.05)*smoothstep(.52-b,.52+b,d.y)*smoothstep(.72+b,.5-b*.6,abs(d.x))*mix(1.,.42,r);' +
     'c+=vec3(1.1,1.15,1.35)*smoothstep(.55-b,.7+b*.5,-d.x)*smoothstep(.75+b,.3,abs(d.y-.15))*mix(1.,.35,r);' +
-    'c+=vec3(1.7,.78,.42)*smoothstep(-.1+b,-.75-b*.3,d.z)*smoothstep(.62+b,.0,abs(d.y-.1))*mix(1.,.45,r);return c;}' +
+    'c+=vec3(1.7,.78,.42)*smoothstep(-.1+b,-.75-b*.3,d.z)*smoothstep(.62+b,.0,abs(d.y-.1))*mix(1.,.45,r);return c;}';
+  const FS = '#version 300 es\nprecision highp float;in vec3 vN,vE,vC,vM;in float vY,vO;uniform float uA,uLamp;out vec4 o;' + ENV +
     'void main(){vec3 n=normalize(vN),v=normalize(-vE);if(dot(n,v)<0.)n=-n;float nv=max(dot(n,v),0.);float r=vM.x,m=vM.y;' +
     'vec3 l=normalize(vec3(-.45,.8,.55));float kd=max(dot(n,l),0.);' +
     'vec3 dif=vC*(1.-m)*(kd*vec3(1.2,1.16,1.08)+mix(vec3(.10,.11,.2),vec3(.42,.46,.62),n.y*.5+.5)+max(dot(n,normalize(vec3(.8,.1,.3))),0.)*vec3(.28,.2,.24));' +
@@ -721,6 +721,8 @@
   const HIJAU = lin('#59D020');
   const rangka = ([r, g, b]) => { const w = Math.min(1, Math.max(0, (r - Math.max(g * 0.6, b) - 0.08) * 6)); return [r, g, b].map((v, i) => HIJAU[i] + (Math.min(1, v * 1.25 + 0.02) - HIJAU[i]) * w); };
 
+  /** Aksen jaket dan helm mengikuti cat; pada cat netral dipakai hijau rangka (sport) atau merah MotoPit. */
+  const MERAH = lin('#C81E45');
   const easeOut = (t) => 1 - Math.pow(1 - t, 4);
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -737,7 +739,9 @@
     let mutu = 1, lambat = 0, digulir = -1e9, halus = 1, fade = null;   // hemat kerja GPU, lihat tick()
     let polos = false, terang = 0, host = null, focus = null, spots = [], io = null, ro = null, visible = true, W = 0, H = 0, fr = null;
     const cur = { jenis: '', warna: '', plat: '', seg: [] };
-    const s = { yaw: 0.62, pitch: 0.2, vy: 0, base: 0.62, basePitch: 0.2, drag: null, idle: 0, x: 0, dist: 0, dive: 0, steer: 0, ring: 0, paint: [0.5, 0.02, 0.08], goal: [0.5, 0.02, 0.08], anim: null, lamp: 1, dirty: true, kec: 0, tarik: false, angkat: 0, getar: 0, z: 0, sorot: null, fp: [0, 0.5, 0] };
+    const s = { yaw: 0.62, pitch: 0.2, vy: 0, base: 0.62, basePitch: 0.2, drag: null, idle: 0, x: 0, dist: 0, dive: 0, steer: 0, ring: 0, paint: [0.5, 0.02, 0.08], goal: [0.5, 0.02, 0.08], anim: null, lamp: 1, dirty: true, kec: 0, tarik: false, angkat: 0, getar: 0, z: 0, sorot: null, fp: [0, 0.5, 0], orang: 0, miring: 0, kx: 0, vx: 0 };
+    let org = null, orangSiap = '';   // pengendara, lihat pengendara.js
+    const aksen = (p) => { const w = Math.min(1, Math.max(0, ((Math.max(...p) - Math.min(...p)) / (Math.max(...p) + 0.001) - 0.35) * 6)), n = cur.jenis === 'sport' ? HIJAU : MERAH; return p.map((v, i) => n[i] + (v - n[i]) * w); };
 
     function link(vs, fs, names) {
       const p = gl.createProgram();
@@ -755,6 +759,7 @@
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1.4, 0, -1.4, 1.4, 0, -1.4, -1.4, 0, 1.4, 1.4, 0, 1.4]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
       plateTex = gl.createTexture(); cache = {}; model = null;
+      org = window.MCPengendara ? window.MCPengendara.create(gl, link, ENV, (j) => { if (j === cur.jenis) wake(); }) : null; orangSiap = '';
     }
     function upload(mesh) {
       const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
@@ -794,12 +799,14 @@
     }
 
     // ---------- Gambar ----------
-    const PUSAT = [0, 0.5, 0], DIST = 5.2, ppmNow = () => Math.min(fr.w / 2.56, fr.h / 1.3) * (1 + s.z * 0.62);
+    const PUSAT = [0, 0.5, 0], DIST = 5.2, ppmDasar = () => Math.min(fr.w / 2.56, fr.h / 1.3), ppmNow = () => (ppmDasar() + (fr.ppmO - ppmDasar()) * s.orang) * (1 + s.z * 0.62);
+    /** Pengendara tampil bila diminta halaman ini, dan turun saat kamera mendekati satu bagian motor. */
+    const adaOrang = () => !!(org && !polos && !s.sorot && host && org.punya(cur.jenis) && opsi.orang && opsi.orang(host));
     function camera() {
       const TARGET = PUSAT.map((v, i) => v + (s.fp[i] - v) * s.z * 0.72);
       const cp = Math.cos(s.pitch), eye = [TARGET[0] + DIST * cp * Math.sin(s.yaw), TARGET[1] + DIST * Math.sin(s.pitch), TARGET[2] + DIST * cp * Math.cos(s.yaw)];
-      const ppm = ppmNow(), t = H / (2 * DIST * ppm), n = 1, f = 14;
-      const P = new Float32Array([H / W / t, 0, 0, 0, 0, 1 / t, 0, 0, -(fr.x / W * 2 - 1), -(1 - fr.y / H * 2), (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]);
+      const ppm = ppmNow(), t = H / (2 * DIST * ppm), n = 1, f = 14, cy = fr.y + 0.5 * (ppmDasar() - ppmDasar() * (1 - s.orang) - fr.ppmO * s.orang);
+      const P = new Float32Array([H / W / t, 0, 0, 0, 0, 1 / t, 0, 0, -(fr.x / W * 2 - 1), -(1 - cy / H * 2), (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]);
       return { P, V: look(eye, TARGET), eye };
     }
     function draw() {
@@ -808,10 +815,15 @@
       gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       if (!model) return;
       const poros = (a) => mul(move(model.B[0], model.B[1], 0), mul(rotZ(a), move(-model.B[0], -model.B[1], 0)));
-      const cam = camera(), at = move(s.x, 0, 0), lean = mul(move(0, s.getar, 0), poros(s.dive + s.angkat)), naik = poros(s.angkat);
+      const cam = camera(), at = mul(move(s.x, 0, 0), rotAxis([1, 0, 0], s.miring)), lean = mul(move(0, s.getar, 0), poros(s.dive + s.angkat)), naik = poros(s.angkat);
       const roll = rotZ(-s.dist / model.R), ax = norm([model.head[0] - model.F[0], model.head[1] - model.F[1], 0]);
       const st = mul(move(model.head[0], model.head[1], 0), mul(rotAxis(ax, s.steer), move(-model.head[0], -model.head[1], 0)));
       const parts = [[model.body, mul(at, lean)], [model.front, mul(at, mul(lean, st))], [model.wf, mul(at, mul(mul(naik, st), mul(move(model.F[0], model.F[1], 0), roll)))], [model.wr, mul(at, mul(move(model.B[0], model.B[1], 0), roll))]];
+      const naikMotor = !polos && s.orang > 0.004 && orangSiap === cur.jenis;
+      if (naikMotor) {
+        const bx = model.B[0], by = model.B[1], q = -(s.dive + s.angkat), c = Math.cos(q), n = Math.sin(q), titik = (p) => { const r = [0, 1, 2].map((i) => st[i] * p[0] + st[4 + i] * p[1] + st[8 + i] * p[2] + st[12 + i]); return r; };
+        org.pose({ steer: s.steer, ayun: -s.miring, pegang: titik, tanah: (p) => [bx + (p[0] - bx) * c - (p[1] - by) * n, by + (p[0] - bx) * n + (p[1] - by) * c, p[2]] });
+      }
       const bike = (pre, alpha) => {
         const pass = () => parts.forEach(([g, m]) => { gl.uniformMatrix4fv(prog.u.uM, false, pre ? mul(pre, m) : m); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); });
         gl.useProgram(prog.p); gl.uniformMatrix4fv(prog.u.uP, false, cam.P); gl.uniformMatrix4fv(prog.u.uV, false, cam.V); gl.uniform3fv(prog.u.uPaint, s.paint); gl.uniform3fv(prog.u.uAcc, Math.max(...s.paint) - Math.min(...s.paint) < 0.12 ? [0.78, 0.02, 0.03] : [0.72, 0.74, 0.8]); gl.uniform3fv(prog.u.uFrame, rangka(s.paint)); gl.uniform1f(prog.u.uA, alpha); gl.uniform1f(prog.u.uLamp, s.lamp);
@@ -819,6 +831,7 @@
         pass(); gl.depthFunc(gl.LEQUAL);
         gl.useProgram(tex.p); gl.uniformMatrix4fv(tex.u.uP, false, cam.P); gl.uniformMatrix4fv(tex.u.uV, false, cam.V); gl.uniformMatrix4fv(tex.u.uM, false, pre ? mul(pre, parts[0][1]) : parts[0][1]); gl.uniform1f(tex.u.uA, alpha);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, plateTex); gl.uniform1i(tex.u.uTx, 0); gl.bindVertexArray(model.pvao); gl.drawArrays(gl.TRIANGLES, 0, 12);
+        if (naikMotor) { const mm = mul(at, lean); org.gambar(cam.P, cam.V, pre ? mul(pre, mm) : mm, aksen(s.paint), Math.min(1, s.orang * 1.15) * alpha); }
       };
       gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       if (polos) { bike(null, 1); return; }
@@ -839,6 +852,11 @@
     /** Penanda servis menempel pada bagian motornya; label yang bertabrakan disembunyikan menurut urutan kepentingan. */
     function placeSpots(cam) {
       const used = [], show = Math.abs(s.x) < 0.25 && !s.pergi && (s.kec < 2 || opsi.labelTetap && opsi.labelTetap());
+      let badan = null;
+      if (org && org.badan && s.orang > 0.5 && orangSiap === cur.jenis) {
+        const k = ppmNow(), t = org.badan.map((p) => { const m = cam.V, e = [0, 1, 2].map((r) => m[r] * (p[0] + s.x) + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]); return [((cam.P[0] * e[0] + cam.P[8] * e[2]) / -e[2] * 0.5 + 0.5) * W, (0.5 - (cam.P[5] * e[1] + cam.P[9] * e[2]) / -e[2] * 0.5) * H]; }), x = t.map((q) => q[0]);
+        badan = [Math.min(...x) - k * 0.13, t[0][1] - k * 0.17, Math.max(...x) + k * 0.13, t[2][1] - k * 0.04];
+      }
       const cl = Math.cos(s.angkat), sl = Math.sin(s.angkat), bx = model.B[0], by = model.B[1];
       spots.forEach((o) => {
         const p0 = model.anchors[o.part];
@@ -858,7 +876,7 @@
         const bw = o.w || (o.w = o.el.querySelector('span').offsetWidth), L0 = fr.x - fr.w / 2 - 6, R0 = Math.min(W - 4, fr.x + fr.w / 2 + 40);
         const at = (l, d) => l ? [px - bw + 16, py - 21 + d, px + 16, py + 21 + d] : [px - 16, py - 21 + d, px - 16 + bw, py + 21 + d];
         const fits = (b) => b[0] > L0 && b[2] < R0 && b[1] > Math.max(4, fr.y - fr.h / 2 + 2) && b[3] < Math.min(H - 4, fr.y + fr.h / 2 + 10), kena = (b, c) => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1];
-        const bebas = (b) => !(gas && !s.sorot && kena(b, gas)) && !used.some((c) => kena(b, c)) && !spots.some((q) => q !== o && q.utama && q.px != null && !q.far && kena(b, [q.px - 11, q.py - 11, q.px + 11, q.py + 11]));
+        const bebas = (b) => !(gas && !s.sorot && kena(b, gas)) && !(badan && kena(b, badan)) && !used.some((c) => kena(b, c)) && !spots.some((q) => q !== o && q.utama && q.px != null && !q.far && kena(b, [q.px - 11, q.py - 11, q.px + 11, q.py + 11]));
         let left = px < fr.x, label = false;
         if (o.utama && !far && show) {
           // Tempat terakhir dicoba lebih dulu supaya label tidak melompat-lompat saat motor berayun.
@@ -898,7 +916,7 @@
         busy = true; s.idle = 0;
         s.kec += ((s.tarik ? 14.5 : 0) - s.kec) * (1 - Math.exp(-dt * (s.tarik ? 0.75 : 1.9)));
         if (!s.tarik && s.kec < 0.12) s.kec = 0;
-        const v = Math.min(1, s.kec / 14), sorong = s.tarik ? 0.24 * Math.pow(1 - v, 1.4) * Math.min(1, s.kec / 1.6) : -0.025 * Math.min(1, s.kec / 5);
+        const v = Math.min(1, s.kec / 14), sorong = s.tarik ? 0.21 * Math.pow(1 - v, 2.6) * Math.min(1, s.kec / 1.4) : -0.025 * Math.min(1, s.kec / 5);
         s.angkat += (sorong - s.angkat) * Math.min(1, dt * 5);
         s.getar = s.kec ? Math.sin(now * 0.055) * 0.0022 * (0.4 + v) : 0;
         if (!s.kec) s.angkat = 0;
@@ -908,6 +926,16 @@
           s.vy = 0; s.base += (dekat - s.base) * Math.min(1, dt * 1.6);
         }
         if (opsi.jalan) opsi.jalan(v, s.kec * dt * Math.cos(s.yaw) * ppmNow(), dt);
+      }
+      if (org) {
+        const og = adaOrang() ? 1 : 0;
+        if (og && orangSiap !== cur.jenis) { if (org.muat(cur.jenis)) { const jalan = !!s.anim && Math.abs(s.x) > 1; orangSiap = cur.jenis; org.mulai(jalan); if (!jalan && ok && Math.abs(s.x) < 1) s.orang = 0; } }
+        if (s.orang !== og) { s.orang = !ok || Math.abs(og - s.orang) < 0.004 ? og : s.orang + (og - s.orang) * Math.min(1, dt * 4.2); busy = true; }
+        s.vx += ((s.x - s.kx) / Math.max(dt, 0.004) - s.vx) * Math.min(1, dt * 14); s.kx = s.x; if (Math.abs(s.vx) < 0.01) s.vx = 0;
+        if (og || s.orang > 0) { org.sisi(Math.cos(s.yaw) >= 0 ? 1 : -1); if (org.langkah(dt, Math.max(s.kec, Math.abs(s.vx) * 2.2), ok)) busy = true; }
+        // Melaju: motor meliuk ringan ke kiri dan kanan, badan mengimbangi
+        const mg = ok && og && s.kec > 1 ? Math.sin(s.dist * 0.085) * 0.055 * Math.min(1, s.kec / 9) : 0;
+        if (s.miring !== mg) { s.miring = Math.abs(mg - s.miring) < 0.0004 ? mg : s.miring + (mg - s.miring) * Math.min(1, dt * 3); busy = true; }
       }
       const zg = s.sorot ? 1 : 0;
       if (s.z !== zg) { s.z = !ok || Math.abs(zg - s.z) < 0.003 ? zg : s.z + (zg - s.z) * Math.min(1, dt * 3.4); busy = true; }
@@ -925,7 +953,7 @@
           s.pitch += (s.basePitch + Math.sin(s.idle * 0.31) * 0.025 - s.pitch) * Math.min(1, dt * 2);
         }
       } else busy = true;
-      const wantSteer = s.anim || !ok || s.kec ? 0 : clamp(s.vy * 0.12 + Math.sin(s.idle * 0.55) * 0.09, -0.4, 0.4);
+      const wantSteer = s.kec && ok && !s.anim ? s.miring * 0.9 : s.anim || !ok ? 0 : s.orang > 0.5 ? clamp(s.vy * 0.05 + Math.sin(s.idle * 0.4) * 0.035, -0.12, 0.12) : clamp(s.vy * 0.12 + Math.sin(s.idle * 0.55) * 0.09, -0.4, 0.4);
       s.steer += (wantSteer - s.steer) * Math.min(1, dt * 4);
       if (busy || s.dirty) { s.dirty = false; draw(); }
       if (busy) raf = requestAnimationFrame(tick);
@@ -942,7 +970,18 @@
       };
       wake();
     }
-    function enter() { s.ring = 0; if (!opsi.gerak()) { s.x = 0; s.ring = 1; s.anim = null; wake(); return; } s.x = -4.4; ride(-4.4, 0, 1.9, easeOut); }
+    /** Motor menunggu di luar panggung sampai pengendaranya siap (paling lama 2,5 detik), lalu masuk bersama. */
+    function enter() {
+      // Di halaman depan ketiga jenis motor bisa dipilih, jadi disiapkan lebih dulu.
+      if (org && adaOrang() && opsi.labelTetap && opsi.labelTetap()) setTimeout(() => ['bebek', 'sport'].forEach((j) => org.siapkan(j)), 2500);
+      if (org && opsi.gerak() && adaOrang() && !org.siap(cur.jenis)) {
+        const batas = performance.now() + 2500; s.ring = 0; s.x = s.kx = -4.4;
+        s.anim = () => { if (org.siap(cur.jenis) || performance.now() > batas) masukPanggung(); return false; };
+        wake(); return;
+      }
+      masukPanggung();
+    }
+    function masukPanggung() { s.ring = 0; if (!opsi.gerak()) { s.x = 0; s.ring = 1; s.anim = null; wake(); return; } s.x = s.kx = -4.4; s.vx = 6; if (org && orangSiap === cur.jenis) org.mulai(true); ride(-4.4, 0, 1.9, easeOut, () => { if (org && s.orang > 0.5) setTimeout(() => { if (!s.kec && !s.anim && s.orang > 0.5) { org.sapa(); wake(); } }, 650); }); }
 
     canvas.addEventListener('pointerdown', (e) => { if (e.button) return; s.drag = { x: e.clientX, y: e.clientY, t: performance.now() }; s.vy = 0; try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* penunjuk sudah lepas */ } canvas.classList.add('pegang'); wake(); });
     canvas.addEventListener('pointermove', (e) => {
@@ -952,7 +991,7 @@
       if (e.pointerType === 'mouse') { s.pitch = clamp(s.pitch + dy * 0.004, 0.02, 0.75); s.basePitch = s.pitch; }
       s.drag = { x: e.clientX, y: e.clientY, t: n }; s.base = s.yaw; if (Math.abs(dx) > 1 && opsi.diputar) opsi.diputar(); wake();
     });
-    const berhenti = () => { if (!s.kec && !s.tarik) return; s.tarik = false; s.kec = 0; s.angkat = 0; s.getar = 0; if (opsi.jalan) opsi.jalan(0, 0, 0); };
+    const berhenti = () => { if (!s.kec && !s.tarik) return; s.tarik = false; s.kec = 0; s.angkat = 0; s.getar = 0; s.miring = 0; if (opsi.jalan) opsi.jalan(0, 0, 0); };
     /** Kamera menghadap bagian yang disorot. */
     const hadap = () => {
       const a = s.sorot && model && model.anchors[s.sorot]; if (!a) return;
@@ -973,7 +1012,8 @@
       const gaya = getComputedStyle(host), dua = (n) => { const q = gaya.getPropertyValue(n).trim().split(/\s+/).map(Number); return q.length === 2 && q[1] > q[0] ? q : null; };
       W = a.width; H = a.height; fr = { x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height / 2, w: b.width, h: b.height, pudar: dua('--pudar'), sorot: dua('--pudar-sorot') };
       // Garis cakrawala pemandangan sedikit di atas lantai motor; tombol gas di tepi bawah motor.
-      const dasar = Math.min(fr.w / 2.56, fr.h / 1.3);
+      const dasar = ppmDasar(), lebih = parseFloat(gaya.getPropertyValue('--ruang-atas')) || 0, lantai = fr.y + 0.5 * dasar;
+      fr.ppmO = Math.min(dasar, (lantai - Math.max(6, fr.y - fr.h / 2 - lebih)) / 1.8);
       host.style.setProperty('--ufuk', (fr.y + dasar * 0.2).toFixed(1) + 'px'); host.style.setProperty('--fx', fr.x.toFixed(1) + 'px'); host.style.setProperty('--fy', (fr.y + fr.h / 2).toFixed(1) + 'px');
       if (opsi.tata) opsi.tata(host);
       // Tombol gas adalah daerah terlarang untuk label.
@@ -1000,6 +1040,7 @@
         const swap = d.jenis !== cur.jenis || masuk;
         const apply = () => {
           if (d.jenis !== cur.jenis || !model) model = load(d.jenis);
+          if (org && host && opsi.orang && opsi.orang(host) && !s.sorot && orangSiap !== d.jenis) { orangSiap = org.muat(d.jenis) ? d.jenis : ''; s.orang = 1; }
           if (d.plat !== cur.plat || swap) drawPlate(d.plat || 'MOTOPIT');
           s.goal = lin(d.warna); if (swap) s.paint = s.goal.slice();
           cur.jenis = d.jenis; cur.warna = d.warna; cur.plat = d.plat;
@@ -1016,9 +1057,9 @@
       potret(kanvas, d, yaw) {
         if (dead || gl.isContextLost()) return false;
         const simpan = [W, H, fr, model, Object.assign({}, s)], dpr = Math.min(window.devicePixelRatio || 1, 2);
-        W = kanvas.width / dpr; H = kanvas.height / dpr; fr = { x: W / 2, y: H / 2, w: W * 0.98, h: H * 0.98 };
+        W = kanvas.width / dpr; H = kanvas.height / dpr; fr = { x: W / 2, y: H / 2, w: W * 0.98, h: H * 0.98, ppmO: 1 };
         model = load(d.jenis); drawPlate(d.plat || 'MOTOPIT');
-        Object.assign(s, { x: 0, dive: 0, angkat: 0, getar: 0, z: 0, steer: 0.12, dist: 0, yaw, pitch: 0.12, paint: lin(d.warna), lamp: 1 });
+        Object.assign(s, { x: 0, dive: 0, angkat: 0, getar: 0, miring: 0, orang: 0, z: 0, steer: 0.12, dist: 0, yaw, pitch: 0.12, paint: lin(d.warna), lamp: 1 });
         polos = true;
         try { draw(); const g = kanvas.getContext('2d'); g.clearRect(0, 0, kanvas.width, kanvas.height); g.drawImage(canvas, 0, 0, kanvas.width, kanvas.height); } finally {
           polos = false; [W, H, fr, model] = simpan; Object.assign(s, simpan[4]);

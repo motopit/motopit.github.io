@@ -25,6 +25,8 @@
     "Bagian motor": "Motorcycle parts",
     "Pembuka": "Intro",
     "{n} servis sudah lewat": "{n} services overdue",
+    "Sembunyikan pengendara": "Hide rider",
+    "Tampilkan pengendara": "Show rider",
     "Matikan suara mesin": "Turn engine sound off",
     "Nyalakan suara mesin": "Turn engine sound on",
     "Tarik gas": "Throttle",
@@ -520,7 +522,7 @@
     "Tambahkan data contoh": "Add sample data",
     "Hapus semua data": "Delete all data",
     "Tentang": "About",
-    "MotoPit 2.1. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.": "MotoPit 2.1. A record-keeping app; it does not replace the owner's manual, manufacturer recommendations or a mechanic's inspection. MotoPit is not connected to your motorcycle and does not read the odometer automatically.",
+    "MotoPit 2.2. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.": "MotoPit 2.2. A record-keeping app; it does not replace the owner's manual, manufacturer recommendations or a mechanic's inspection. MotoPit is not connected to your motorcycle and does not read the odometer automatically.",
     "Panduan perawatan dan istilah": "Maintenance guide and terms",
 
     // ---------- Dialog & pesan ----------

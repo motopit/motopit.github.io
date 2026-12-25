@@ -1197,7 +1197,7 @@ h3 { font-weight: 750; font-stretch: 104%; }
 
 /* ---------- Tombol gas ---------- */
 .gas { position: absolute; z-index: 4; left: var(--fx, 50%); top: var(--fy, 70%); translate: -50% -78%; display: grid; justify-items: center; gap: 4px; pointer-events: none; transition: opacity .25s; }
-.gas-baris { display: flex; align-items: center; gap: 4px; pointer-events: auto; margin-left: 48px; }
+.gas-baris { display: flex; align-items: center; gap: 4px; pointer-events: auto; margin-left: 86px; }
 .gas-btn {
   position: relative; isolation: isolate; min-width: 168px; height: 56px; padding: 0 24px; border: 0; background: none; color: #fff; cursor: pointer; display: grid; place-content: center; text-align: center; line-height: 1.1;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .12s;
@@ -1212,11 +1212,13 @@ h3 { font-weight: 750; font-stretch: 104%; }
 .gas-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; border-radius: 13px; }
 .gas-suara { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--dash-ink); cursor: pointer; }
 .gas-suara svg { width: 22px; height: 22px; }
-.stage.datar .gas, :root[data-gerak="tidak"] .gas-baris { display: none; }
+.stage.datar .gas, :root[data-gerak="tidak"] .gas-baris > :not(.gas-orang) { display: none; }
+.gas-orang[aria-pressed="false"] { opacity: .65; }
+.gas-suara + .gas-suara { margin-left: -6px; }
 
 /* ---------- Beranda ---------- */
 @media (max-width: 899px) {
-  .view.lebar .stage-bike { height: clamp(270px, 78vw, 440px); margin-bottom: 40px; }
+  .view.lebar .stage-bike { height: clamp(300px, 88vw, 480px); margin-bottom: 40px; }
 }
 .stage-skala > span:not(.sr) { font-weight: 600; }
 .stage-skala b { font-size: 1.45rem; }
@@ -1293,6 +1295,11 @@ h3 { font-weight: 750; font-stretch: 104%; }
   .lp-bagian h2 { font-size: clamp(2.1rem, 10vw, 3.4rem); } .lp-bagian p { font-size: 1rem; margin-top: 10px; }
   .lp-rel { right: auto; left: 10px; top: auto; bottom: 10px; translate: none; grid-auto-flow: column; }
   .lp-hero[data-babak="0"] .lp-rel { display: none; }
+}
+@media (max-width: 599px) and (min-height: 481px) { /* ponsel: ruang diutamakan untuk motor dan pengendaranya */
+  .lp-hero h1 { font-size: clamp(2.5rem, 13.4vw, 4.4rem); } .lp-say > p:not(.lp-small) { margin: 10px 0 12px; line-height: 1.45; }
+  .lp-geser #lp-range, .lp-hero .stage-hint { display: none; } .lp-geser .lp-demo-head { margin-bottom: 6px; }
+  .lp-hero[data-babak="0"] .stage-bike { margin-bottom: 118px; } .lp-hero .gas { translate: -50% -30%; } .gas-btn { height: 50px; min-width: 150px; }
 }
 @media (max-width: 899px) and (max-height: 720px) {
   .lp-hero h1 { font-size: clamp(2.3rem, 11.5vw, 3rem); } .lp-say > p:not(.lp-small) { font-size: .98rem; line-height: 1.45; margin: 10px 0 12px; } .lp-hero .btn { min-height: 46px; }

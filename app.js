@@ -672,7 +672,7 @@
     const host = $('.stage');
     if (!host) { if (d3.mesin) d3.mesin.detach(); return; }
     if (!d3.mesin && !d3.gagal) {
-      d3.mesin = window.MC3D && window.MC3D.create({ gerak: motionOK, diputar: sudahDiputar, jalan: S.jalan, tata: S.tata, labelTetap: () => ui.landing });
+      d3.mesin = window.MC3D && window.MC3D.create({ gerak: motionOK, diputar: sudahDiputar, jalan: S.jalan, tata: S.tata, orang: S.adaOrang, labelTetap: () => ui.landing });
       d3.gagal = !d3.mesin;
       if (d3.mesin) d3.mesin.tema(!isDark());
     }
@@ -1336,7 +1336,7 @@
       (hasDemo() ? '<button type="button" class="btn" data-action="clear-demo">' + icon('trash') + tr('Hapus data contoh') + '</button>' : '<button type="button" class="btn" data-action="load-demo">' + icon('book') + tr('Tambahkan data contoh') + '</button>') +
       '<button type="button" class="btn danger" data-action="wipe">' + icon('trash') + tr('Hapus semua data') + '</button></div></section>';
 
-    h += '<section class="section"><h2>' + tr('Tentang') + '</h2><p class="muted">' + tr('MotoPit 2.1. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.') + '</p>' +
+    h += '<section class="section"><h2>' + tr('Tentang') + '</h2><p class="muted">' + tr('MotoPit 2.2. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.') + '</p>' +
       '<p style="margin-top:10px"><a href="#/edukasi">' + tr('Panduan perawatan dan istilah') + '</a><br><a href="#/tentang">' + tr('Lihat halaman perkenalan') + '</a></p></section></div></div>';
     return h;
   }

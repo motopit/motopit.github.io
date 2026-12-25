@@ -75,12 +75,22 @@
     } catch (_) { /* tanpa suara */ }
   }
 
+  // ---------- Pengendara ----------
+  const KUNCI_ORANG = 'motocare.pengendara';
+  let orang = true;
+  try { orang = localStorage.getItem(KUNCI_ORANG) !== 'sembunyi'; } catch (_) { /* pakai bawaan */ }
+  const labelOrang = () => orang ? tr('Sembunyikan pengendara') : tr('Tampilkan pengendara');
+  const ikonOrang = () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="3.7"/><path d="M4.500 20.500c.5-4.600 3.200-7 7.500-7s7 2.400 7.500 7"/>' + (orang ? '' : '<path d="M4 4l16 16"/>') + '</svg>';
+  /** Pengendara hanya di panggung utama; di garasi dan formulir motornya tampil sendiri. */
+  const adaOrang = (host) => orang && !host.matches('.mini, .pit-utama');
+
   // ---------- Tombol gas ----------
   const ikonSuara = () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>' +
     (suara.nyala ? '<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>' : '<path d="m16 9.5 5 5M21 9.5l-5 5"/>') + '</svg>';
   const labelSuara = () => suara.nyala ? tr('Matikan suara mesin') : tr('Nyalakan suara mesin');
   const tombol = (hint) => '<div class="gas"><div class="gas-baris"><button type="button" class="gas-btn" data-gas><span class="gas-arc" aria-hidden="true"></span><b>' + tr('Tarik gas') + '</b><small aria-hidden="true">' + tr('tahan') + '</small></button>' +
-    '<button type="button" class="gas-suara" data-suara aria-label="' + labelSuara() + '" title="' + labelSuara() + '">' + ikonSuara() + '</button></div>' + (hint || '') + '</div>';
+    '<button type="button" class="gas-suara" data-suara aria-label="' + labelSuara() + '" title="' + labelSuara() + '">' + ikonSuara() + '</button>' +
+    '<button type="button" class="gas-suara gas-orang" data-orang aria-pressed="' + orang + '" aria-label="' + labelOrang() + '" title="' + labelOrang() + '">' + ikonOrang() + '</button></div>' + (hint || '') + '</div>';
 
   let opsi = null, ditahan = null;
   function tarik(btn) {
@@ -118,6 +128,14 @@
     document.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') lepas(); });
     document.addEventListener('focusout', (e) => { if (ditahan && e.target === ditahan) lepas(); });
     document.addEventListener('click', (e) => {
+      const p = e.target.closest && e.target.closest('[data-orang]');
+      if (p) {
+        orang = !orang;
+        try { localStorage.setItem(KUNCI_ORANG, orang ? 'tampil' : 'sembunyi'); } catch (_) { /* berlaku sampai halaman ditutup */ }
+        p.innerHTML = ikonOrang(); p.title = labelOrang(); p.setAttribute('aria-label', labelOrang()); p.setAttribute('aria-pressed', orang);
+        const m = opsi.mesin(); if (m) m.wake();
+        return;
+      }
       const b = e.target.closest && e.target.closest('[data-suara]'); if (!b) return;
       suara.nyala = !suara.nyala;
       try { localStorage.setItem(KUNCI, suara.nyala ? 'hidup' : 'mati'); } catch (_) { /* berlaku sampai halaman ditutup */ }
@@ -172,6 +190,6 @@
       '<g class="nusa-motor" transform="translate(' + f1(p.x) + ' ' + f1(p.y) + ')"><g><circle r="25" fill="' + warna + '"/><path transform="translate(-17 -18.5) scale(1.42)" d="M5.5 13a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M18.5 13a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M5.5 16.5 9 10h5l4.5 6.500M14 10l-2-4h3M9 10 7.5 7H5"/></g></g></svg></section>';
   }
 
-  const api = { klakson, alam, tombol, init, jalan, tata, peta, posisi, matikan, saatJalan: null, get total() { return TOTAL; } };
+  const api = { adaOrang, klakson, alam, tombol, init, jalan, tata, peta, posisi, matikan, saatJalan: null, get total() { return TOTAL; } };
   window.MCSuasana = api;
 })();
