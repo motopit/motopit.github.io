@@ -117,7 +117,7 @@
 
       // ---------- Penutup ----------
       '<section class="lp-end">' + window.MCSuasana.alam() + '<div class="lp-in"><img src="' + c.logoFull + '" alt="' + tr('Logo MotoPit') + '" width="120" height="120" loading="lazy"><div><h2>' + tr('Mulai dari angka odometer hari ini') + '</h2><div class="btn-row">' + cta(c) + '</div></div></div></section>' +
-      '<footer class="lp-foot"><div class="lp-in"><span>MotoPit 1.9</span><a href="#/edukasi">' + tr('Panduan perawatan') + '</a><a href="#/pengaturan">' + tr('Pengaturan') + '</a></div></footer></div>';
+      '<footer class="lp-foot"><div class="lp-in"><span>MotoPit 2.0</span><a href="#/edukasi">' + tr('Panduan perawatan') + '</a><a href="#/pengaturan">' + tr('Pengaturan') + '</a></div></footer></div>';
   }
 
   function mount(c) {

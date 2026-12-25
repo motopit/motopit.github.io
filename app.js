@@ -466,6 +466,7 @@
   }
   const go = (hash) => { if (location.hash === hash) render(); else { ui.maju = true; location.hash = hash; } };
 
+  const MENU_UTAMA = ['jadwal', 'riwayat', 'kendaraan', 'pengaturan'];
   function navSection(parts) {
     const p = parts[0] || '';
     if (p === 'jadwal' || p === 'edukasi') return 'jadwal';
@@ -527,6 +528,8 @@
     }
     if (ui.memoryOnly) html = '<div class="note warn no-print" style="margin:8px 0 12px">' + icon('alert') + '<span>' + tr('Penyimpanan browser tidak tersedia di sini, jadi data hanya bertahan sampai halaman ditutup. Buka MotoPit di browser biasa agar data tersimpan.') + '</span></div>' + html;
     view.innerHTML = html;
+    // Judul halaman utama membawa ikon menunya.
+    if (a && !b && !ui.landing && MENU_UTAMA.includes(a)) { const h = $('.page-head h1', view); if (h) h.insertAdjacentHTML('afterbegin', '<i class="nav-ik hal-ik" aria-hidden="true">' + window.MCMenu.ikon(a) + '</i>'); }
     afterRender(route);
     if (ui.landing) window.MCLanding.mount(landingCtx());
     if (changed) { window.scrollTo(0, ui.backTo || 0); view.focus({ preventScroll: true }); }
@@ -535,24 +538,11 @@
   }
 
   function renderNav(active) {
-    const items = [
-      ['beranda', '#/', 'home', tr('Beranda')],
-      ['jadwal', '#/jadwal', 'calendar', tr('Jadwal')],
-      ['riwayat', '#/riwayat', 'history', tr('Riwayat')],
-      ['kendaraan', '#/kendaraan', 'moto', tr('Kendaraan')],
-      ['pengaturan', '#/pengaturan', 'settings', tr('Pengaturan')]
-    ];
-    const nav = $('#nav');
-    // Dibangun sekali per bahasa; setelah itu hanya penandanya yang bergeser, supaya perpindahan mulus.
-    if (nav.dataset.bahasa !== I.get()) {
-      nav.dataset.bahasa = I.get();
-      nav.innerHTML = '<div class="nav-brand">' + LOGO + '<span>Moto<span class="pit">Pit</span></span></div><div class="nav-items"><i class="nav-ind" aria-hidden="true"></i>' + items.map((i) =>
-        '<a href="' + i[1] + '" data-nav="' + i[0] + '">' + icon(i[2]) + '<span>' + i[3] + '</span></a>').join('') + '</div><div class="nav-kaki">' + (cloud.configured() ? '<a class="nav-about" href="#/sinkron">' + icon('phone') + tr('Sinkron perangkat') + '</a>' : '') + '<a class="nav-about" href="#/tentang">' + icon('info') + tr('Tentang MotoPit') + '</a></div>';
-    }
-    $$('[data-nav]', nav).forEach((a, i) => {
-      const on = a.dataset.nav === active;
-      if (on) { a.setAttribute('aria-current', 'page'); $('.nav-ind', nav).style.setProperty('--i', i); } else a.removeAttribute('aria-current');
-      a.classList.remove('pop');
+    const v = state && activeVehicle(), n = { lewat: 0, segera: 0, aman: 0 };
+    if (v) schedulesWithStatus(v.id).forEach((x) => { if (x.r.status in n) n[x.r.status]++; });
+    window.MCMenu.gambar($('#nav'), {
+      bahasa: I.get(), aktif: active, logo: LOGO, icon, sinkron: cloud.configured(), esc, motor: v, warna: catMotor(v),
+      lewat: n.lewat, segera: n.segera, aman: n.aman, jumlah: { riwayat: state ? state.services.length : 0, kendaraan: state ? state.vehicles.length : 0 }
     });
   }
 
@@ -1346,7 +1336,7 @@
       (hasDemo() ? '<button type="button" class="btn" data-action="clear-demo">' + icon('trash') + tr('Hapus data contoh') + '</button>' : '<button type="button" class="btn" data-action="load-demo">' + icon('book') + tr('Tambahkan data contoh') + '</button>') +
       '<button type="button" class="btn danger" data-action="wipe">' + icon('trash') + tr('Hapus semua data') + '</button></div></section>';
 
-    h += '<section class="section"><h2>' + tr('Tentang') + '</h2><p class="muted">' + tr('MotoPit 1.9. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.') + '</p>' +
+    h += '<section class="section"><h2>' + tr('Tentang') + '</h2><p class="muted">' + tr('MotoPit 2.0. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.') + '</p>' +
       '<p style="margin-top:10px"><a href="#/edukasi">' + tr('Panduan perawatan dan istilah') + '</a><br><a href="#/tentang">' + tr('Lihat halaman perkenalan') + '</a></p></section></div></div>';
     return h;
   }

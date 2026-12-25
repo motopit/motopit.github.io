@@ -58,6 +58,22 @@
     [n.a, n.b, n.lfo].forEach((o) => o.stop(t + 0.6));
   }
 
+  /** Klakson pendek dua kali; ikut tombol suara. */
+  function klakson() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!suara.nyala || !AC) return;
+    try {
+      const c = suara.ctx || (suara.ctx = new AC());
+      if (c.state === 'suspended') c.resume();
+      [0, 0.17].forEach((d) => [620, 780].forEach((hz) => {
+        const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + 0.02 + d;
+        o.type = 'triangle'; o.frequency.value = hz;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.09, t + 0.012); g.gain.setValueAtTime(0.09, t + 0.09); g.gain.linearRampToValueAtTime(0, t + 0.13);
+        o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.15);
+      }));
+    } catch (_) { /* tanpa suara */ }
+  }
+
   // ---------- Tombol gas ----------
   const ikonSuara = () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>' +
     (suara.nyala ? '<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>' : '<path d="m16 9.5 5 5M21 9.5l-5 5"/>') + '</svg>';
@@ -155,6 +171,6 @@
       '<g class="nusa-motor" transform="translate(' + f1(p.x) + ' ' + f1(p.y) + ')"><g><circle r="25" fill="' + warna + '"/><path transform="translate(-17 -18.5) scale(1.42)" d="M5.5 13a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M18.5 13a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M5.5 16.5 9 10h5l4.5 6.500M14 10l-2-4h3M9 10 7.5 7H5"/></g></g></svg></section>';
   }
 
-  const api = { alam, tombol, init, jalan, tata, peta, posisi, matikan, saatJalan: null, get total() { return TOTAL; } };
+  const api = { klakson, alam, tombol, init, jalan, tata, peta, posisi, matikan, saatJalan: null, get total() { return TOTAL; } };
   window.MCSuasana = api;
 })();

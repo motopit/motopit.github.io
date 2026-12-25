@@ -4,6 +4,17 @@
 (function () {
   'use strict';
   const EN = {
+    // ---------- Menu (2.0) ----------
+    "Selamat pagi": "Good morning",
+    "Selamat siang": "Good afternoon",
+    "Selamat sore": "Good afternoon",
+    "Selamat malam": "Good evening",
+    "{n} servis lewat": "{n} overdue",
+    "{n} servis segera": "{n} due soon",
+    "Semua servis aman": "All services fine",
+    "Belum ada jadwal": "No schedule yet",
+    "Bunyikan klakson": "Sound the horn",
+    "Tin tin!": "Beep beep!",
     // ---------- Senja di jalan (1.9) ----------
     "Tandanya perlu dicek:": "Signs it needs checking:",
     "sebelum": "before",
@@ -509,7 +520,7 @@
     "Tambahkan data contoh": "Add sample data",
     "Hapus semua data": "Delete all data",
     "Tentang": "About",
-    "MotoPit 1.9. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.": "MotoPit 1.9. A record-keeping app; it does not replace the owner's manual, manufacturer recommendations or a mechanic's inspection. MotoPit is not connected to your motorcycle and does not read the odometer automatically.",
+    "MotoPit 2.0. Aplikasi pencatat; bukan pengganti buku manual, rekomendasi pabrikan, atau pemeriksaan mekanik. MotoPit tidak terhubung ke motor dan tidak membaca odometer secara otomatis.": "MotoPit 2.0. A record-keeping app; it does not replace the owner's manual, manufacturer recommendations or a mechanic's inspection. MotoPit is not connected to your motorcycle and does not read the odometer automatically.",
     "Panduan perawatan dan istilah": "Maintenance guide and terms",
 
     // ---------- Dialog & pesan ----------
